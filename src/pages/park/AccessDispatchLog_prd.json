@@ -1,0 +1,406 @@
+{
+  "pageName": "AccessDispatchLog",
+  "pageId": "AccessDispatchLog",
+  "version": "1.1.0",
+  "lastUpdated": "2026-11-26T09:05:00.000Z",
+  "intent": {
+    "type": "query",
+    "summary": "查询门禁权限的下发记录，按人员、下发结果与下发时间定位每一次下发动作及其逐台设备的送达结果。"
+  },
+  "overview": "权限下发记录用于回答「这次权限有没有真正下发到设备上」。每次向门禁设备写入人员权限都会生成一条下发记录，来源包括开通通行权限、审核通过后重新下发、关闭权限后收权三类动作。记录以一次下发动作为一条，展示下发时间、被授权人员、凭证类型与凭证编号、所属机构、涉及门禁点位数以及整体下发结果；任一台设备下发失败即整条记录判定为失败，并可查看失败原因。进入详情可查看该次下发的有效期、生效星期、生效时段，以及逐台门禁设备的下发明细。记录仅用于查询与追溯，不提供重发、删除等操作。",
+  "modules": [
+    {
+      "id": "adl-search",
+      "title": "下发记录查询",
+      "purpose": "按人员、下发结果与下发时间定位某次或某类下发记录。",
+      "summary": "支持按被授权人员姓名或工号、下发结果（成功、失败）与下发时间范围组合筛选，并支持清空条件。",
+      "requirements": [
+        {
+          "title": "按人员检索下发记录",
+          "priority": "P0",
+          "details": "可按被授权人员姓名或工号检索，查看某人的全部下发记录。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "title": "按下发结果筛选",
+          "priority": "P0",
+          "details": "可筛选下发成功或下发失败的记录，便于集中排查失败情况。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "title": "按下发时间范围筛选",
+          "priority": "P1",
+          "details": "可指定开始与结束日期，只查看该时间段内发生的下发。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "fields": [
+        {
+          "name": "keyword",
+          "label": "人员",
+          "type": "文本",
+          "required": false,
+          "description": "被授权人员的姓名或工号，用于模糊检索。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "result",
+          "label": "下发结果",
+          "type": "枚举",
+          "required": false,
+          "description": "本次下发的整体结果，取值包含下发成功、下发失败。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "range",
+          "label": "下发时间",
+          "type": "日期范围",
+          "required": false,
+          "description": "下发动作发生的日期区间，含开始与结束日期。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "rules": [
+        "人员关键词同时匹配姓名与工号，忽略工号大小写。",
+        "下发结果、人员、时间范围之间为「同时满足」关系。",
+        "下发时间按日期比较，起止日期均包含当日。",
+        "执行查询或重置后，列表回到第一页。",
+        "未填写任何条件时展示全部下发记录。"
+      ],
+      "ruleImages": [],
+      "interactions": [
+        {
+          "trigger": "点击查询",
+          "action": "筛选下发记录",
+          "description": "按当前条件展示匹配的下发记录并回到第一页。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "点击重置",
+          "action": "清空筛选条件",
+          "description": "清空全部条件，恢复展示所有下发记录并回到第一页。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "source": "ai",
+      "status": "generated"
+    },
+    {
+      "id": "adl-actions",
+      "title": "记录刷新",
+      "purpose": "获取最新产生的下发记录。",
+      "summary": "操作栏提供刷新，用于重新加载下发记录列表。",
+      "requirements": [
+        {
+          "title": "手动刷新记录",
+          "priority": "P1",
+          "details": "支持手动刷新，重新获取最新下发记录，便于开通或审核操作后即时核对结果。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "fields": [],
+      "rules": [
+        "刷新保持当前筛选条件与页码不变。",
+        "刷新仅重新加载数据，不改变任何下发结果。"
+      ],
+      "ruleImages": [],
+      "interactions": [
+        {
+          "trigger": "点击刷新",
+          "action": "重新加载记录",
+          "description": "加载最新下发记录并给出加载状态。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "source": "ai",
+      "status": "generated"
+    },
+    {
+      "id": "adl-table",
+      "title": "下发记录列表",
+      "purpose": "呈现每次下发的人员、凭证、门禁点位数量与结果，并进入明细。",
+      "summary": "展示下发时间、被授权人员、凭证类型、凭证编号、所属机构、门禁点位数与下发结果，提供详情与分页。",
+      "requirements": [
+        {
+          "title": "查看下发结果概览",
+          "priority": "P0",
+          "details": "列表展示每次下发的时间、被授权人员、凭证、所属机构、门禁点位数与整体结果，成功与失败以不同标识区分。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "title": "查看失败原因",
+          "priority": "P0",
+          "details": "失败记录可直接查看失败原因，无需进入详情即可判断问题类型。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "title": "查看下发明细",
+          "priority": "P0",
+          "details": "可从行内进入详情，查看该次下发的有效期、生效星期、生效时段与逐台设备明细。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "title": "分页浏览",
+          "priority": "P1",
+          "details": "记录较多时按页展示，可调整每页条数。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "fields": [
+        {
+          "name": "at",
+          "label": "下发时间",
+          "type": "时间",
+          "required": true,
+          "description": "本次下发动作发生的时间。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "name",
+          "label": "被授权人员",
+          "type": "文本",
+          "required": true,
+          "description": "本次下发对应的被授权人员姓名。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "credentialType",
+          "label": "凭证类型",
+          "type": "枚举",
+          "required": true,
+          "description": "该人员当前使用的通行凭证类型，取值包含人脸、门禁卡。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "credentialNo",
+          "label": "凭证编号",
+          "type": "文本",
+          "required": true,
+          "description": "凭证的唯一编号，用于与门禁设备侧数据核对。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "orgPath",
+          "label": "所属机构",
+          "type": "文本",
+          "required": true,
+          "description": "人员所属机构 / 部门 / 班组全路径。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "gateCount",
+          "label": "门禁点位数",
+          "type": "数值",
+          "required": true,
+          "description": "本次下发涉及的门禁设备数量。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "result",
+          "label": "下发结果",
+          "type": "枚举",
+          "required": true,
+          "description": "本次下发的整体结果，成功或失败；失败时可查看失败原因。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "rules": [
+        "一条记录对应一次下发动作，同一人员在不同时间或不同动作下的下发分别记录。",
+        "下发来源包括开通通行权限、审核通过后重新下发、关闭权限后收权。",
+        "下发结果为整条记录的结论：本次涉及的门禁设备全部成功才为成功，任一台失败即判定为失败。",
+        "失败记录展示首次失败设备的原因，如门禁子系统接口超时导致指令未送达。",
+        "列表按下发时间由新到旧排列。",
+        "人员姓名单独展示，不附工号；所属机构、凭证编号超出一行时以省略号呈现，悬停可查看完整内容。",
+        "记录仅供查询与追溯，不提供重发、删除或修改操作。",
+        "无记录时提示暂无下发记录。",
+        "序号按当前页顺序连续编号，翻页后连续。",
+        "列表每页可选 10、20、50 条，默认每页 10 条。"
+      ],
+      "ruleImages": [],
+      "interactions": [
+        {
+          "trigger": "悬停下发结果",
+          "action": "查看失败原因",
+          "description": "失败记录悬停时展示该次下发首台失败设备的失败原因，成功记录不展示提示。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "点击详情",
+          "action": "查看下发明细",
+          "description": "打开该次下发的明细，含人员信息、凭证、有效期、生效时间与门禁设备清单。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "切换页码或每页条数",
+          "action": "翻页浏览",
+          "description": "按当前筛选条件展示对应页的记录。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "source": "ai",
+      "status": "generated"
+    },
+    {
+      "id": "adl-detail",
+      "title": "下发记录详情",
+      "purpose": "还原一次下发动作的完整内容，用于核对权限范围与排查失败设备。",
+      "summary": "展示被授权人员与整体结果，及所属机构、凭证类型、凭证编号、有效期、下发时间、生效时段、生效星期，并列出本次涉及的门禁设备。",
+      "requirements": [
+        {
+          "title": "查看下发基本信息",
+          "priority": "P0",
+          "details": "展示被授权人员姓名与整体下发结果，以及所属机构、凭证类型、凭证编号、有效期、下发时间。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "title": "查看生效时间",
+          "priority": "P0",
+          "details": "展示本次下发写入设备的生效时段与生效星期，用于判断权限是否覆盖预期时间。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "title": "查看门禁设备清单",
+          "priority": "P0",
+          "details": "列出本次下发的全部门禁设备，含门禁名称、门禁位置与门禁编号，并显示设备数量。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "fields": [
+        {
+          "name": "name",
+          "label": "被授权人员",
+          "type": "文本",
+          "required": true,
+          "description": "本次下发对应的被授权人员姓名，与整体结果一同呈现。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "orgPath",
+          "label": "所属机构",
+          "type": "文本",
+          "required": true,
+          "description": "人员所属机构 / 部门 / 班组全路径。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "credentialType",
+          "label": "凭证类型",
+          "type": "枚举",
+          "required": true,
+          "description": "通行凭证类型，人脸或门禁卡。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "credentialNo",
+          "label": "凭证编号",
+          "type": "文本",
+          "required": true,
+          "description": "凭证唯一编号。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "validText",
+          "label": "有效期",
+          "type": "文本",
+          "required": true,
+          "description": "本次下发所写入权限的有效期，展示为永久或起止日期。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "at",
+          "label": "下发时间",
+          "type": "时间",
+          "required": true,
+          "description": "本次下发动作发生的时间。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "timeText",
+          "label": "生效时段",
+          "type": "文本",
+          "required": true,
+          "description": "本次下发写入的每日允许通行时段，多段以顿号分隔。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "weekdayText",
+          "label": "生效星期",
+          "type": "文本",
+          "required": true,
+          "description": "本次下发写入的允许通行星期，如周一、周二。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "gates",
+          "label": "门禁设备",
+          "type": "集合",
+          "required": true,
+          "description": "本次下发涉及的门禁设备集合，含门禁名称、门禁位置与门禁编号。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "rules": [
+        "详情的门禁设备数量与列表中的门禁点位数一致。",
+        "有效期、生效时段与生效星期为该次下发写入设备的实际值；未设置时展示「—」。",
+        "门禁设备按名称、位置、编号呈现，超出一行时以省略号呈现，悬停可查看完整内容。",
+        "设备较多时清单内部滚动展示，不影响页面其他区域。",
+        "详情为只读，仅提供关闭。"
+      ],
+      "ruleImages": [],
+      "interactions": [
+        {
+          "trigger": "点击详情",
+          "action": "打开下发明细",
+          "description": "载入该次下发的人员、凭证、有效期、生效时间与门禁设备清单。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "点击关闭",
+          "action": "退出详情",
+          "description": "关闭明细，不做任何变更。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "source": "ai",
+      "status": "generated"
+    }
+  ]
+}

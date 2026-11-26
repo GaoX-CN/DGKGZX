@@ -1,0 +1,562 @@
+{
+  "pageName": "AccessReviewPending",
+  "pageId": "AccessReviewPending",
+  "version": "1.0.0",
+  "lastUpdated": "2026-11-26T08:50:00.000Z",
+  "intent": {
+    "type": "workflow",
+    "summary": "集中处理因命中审核规则而暂缓下发的门禁授权申请，支持逐人或批量给出通过、不同意结论，并留存审核记录。"
+  },
+  "overview": "门禁授权审核用于回答「这些暂缓的门禁权限能不能放」。人员开通通行权限时，命中启用中的审核规则且此前无有效审核通过结论的设备不会立即下发，系统按人员归并为一条审核单进入本页，单据只包含需审核的设备并记录提交时的通行时间。园区通行管理员可在待审核页签逐人或批量处理：同意后本单设备判定为通过，并按该人员当前获准的全部设备重新下发一次；不同意后本次申请的设备不生效，已生效的部分保留，且不同意必须填写原因。处理完成的单据进入已处理页签，保留审核结论、处理人、处理时间与审核意见；因关闭权限或授权配置变更导致单据失效时，结论记录为已撤销。",
+  "modules": [
+    {
+      "id": "arp-search",
+      "title": "审核单查询",
+      "purpose": "帮助审核人按人员与机构定位需要处理的审核单。",
+      "summary": "支持按被授权人员姓名或工号、所属机构筛选审核单，并支持清空全部条件。",
+      "requirements": [
+        {
+          "title": "按人员检索审核单",
+          "priority": "P0",
+          "details": "可按被授权人员姓名或工号检索，快速定位某人的审核单。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "title": "按所属机构筛选",
+          "priority": "P1",
+          "details": "可按人员所属机构筛选，便于各机构集中处理本机构人员的申请。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "fields": [
+        {
+          "name": "keyword",
+          "label": "被授权人员",
+          "type": "文本",
+          "required": false,
+          "description": "被授权人员的姓名或工号，用于模糊检索。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "org",
+          "label": "所属机构",
+          "type": "枚举",
+          "required": false,
+          "description": "人员所属机构，选项来源于当前存在审核单的机构。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "rules": [
+        "人员关键词同时匹配姓名与工号，忽略工号大小写。",
+        "所属机构按人员所属的一级机构匹配，不区分部门与班组。",
+        "筛选条件在待审核与已处理两个页签下同时生效。",
+        "执行查询、重置或切换页签后，列表回到第一页。",
+        "重置清空人员与机构条件，恢复展示当前页签的全部审核单。"
+      ],
+      "ruleImages": [],
+      "interactions": [
+        {
+          "trigger": "点击查询",
+          "action": "筛选审核单",
+          "description": "按人员与机构条件展示当前页签下匹配的审核单。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "点击重置",
+          "action": "清空筛选条件",
+          "description": "清空全部条件并回到第一页。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "source": "ai",
+      "status": "generated"
+    },
+    {
+      "id": "arp-actions",
+      "title": "待审核与已处理切换及批量审核",
+      "purpose": "在待办与历史之间切换，并对多人一次给出同一审核结论。",
+      "summary": "页签区分待审核与已处理并显示各自数量；待审核页签下提供批量审核，需先勾选人员。",
+      "requirements": [
+        {
+          "title": "区分待审核与已处理",
+          "priority": "P0",
+          "details": "以页签区分尚未处理与已给出结论的审核单，并在页签上显示各自数量。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "title": "批量审核",
+          "priority": "P0",
+          "details": "勾选多条待审核单后，一次给出统一结论与统一审核意见。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "title": "显示已选人数",
+          "priority": "P1",
+          "details": "勾选后显示已选人数，便于确认本次处理范围。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "fields": [],
+      "rules": [
+        "待审核数量与已处理数量按全部审核单统计，不受当前筛选条件影响。",
+        "批量审核仅在待审核页签出现，未勾选人员时入口不可用。",
+        "切换页签时清空已勾选人员，避免跨页签误操作。",
+        "已处理页签不提供批量操作入口。"
+      ],
+      "ruleImages": [],
+      "interactions": [
+        {
+          "trigger": "切换待审核或已处理页签",
+          "action": "切换审核单范围",
+          "description": "展示对应状态的审核单，回到第一页并清空已勾选人员。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "勾选待审核单后点击批量审核",
+          "action": "打开批量审核",
+          "description": "展示已选人员的机构、开放时段与门禁点位数，并提供统一审核意见。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "source": "ai",
+      "status": "generated"
+    },
+    {
+      "id": "arp-table",
+      "title": "审核单列表",
+      "purpose": "呈现审核单的人员、机构、申请设备与提交信息，并提供审核与详情入口。",
+      "summary": "展示被授权人员、所属机构、申请门禁点位、提交人与提交时间（已处理页签展示审核结果、处理人与处理时间），支持多选、分页与逐条处理。",
+      "requirements": [
+        {
+          "title": "查看申请门禁点位",
+          "priority": "P0",
+          "details": "行内展示本单申请审核的门禁点位，默认展示前两个，其余以数量收起并可展开查看全部。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "title": "查看提交信息",
+          "priority": "P0",
+          "details": "待审核页签展示提交人与提交时间，已处理页签展示审核结果、处理人与处理时间。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "title": "按提交时间倒序排列",
+          "priority": "P1",
+          "details": "审核单按提交时间由新到旧排列，最新提交的申请排在最前。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "title": "逐条审核",
+          "priority": "P0",
+          "details": "待审核单可从行内进入审核并给出结论；已处理单可从行内查看完整审核记录。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "title": "分页浏览",
+          "priority": "P1",
+          "details": "审核单较多时按页展示，可调整每页条数。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "fields": [
+        {
+          "name": "personName",
+          "label": "被授权人员",
+          "type": "文本",
+          "required": true,
+          "description": "本次申请授权的人员姓名。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "orgPath",
+          "label": "所属机构",
+          "type": "文本",
+          "required": true,
+          "description": "人员所属机构 / 部门 / 班组全路径。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "gateIds",
+          "label": "申请门禁点位",
+          "type": "集合",
+          "required": true,
+          "description": "本单需审核的门禁点位，仅包含命中审核规则且无有效结论的设备。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "submittedBy",
+          "label": "提交人",
+          "type": "文本",
+          "required": true,
+          "description": "发起本次开通并触发审核的人。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "submittedAt",
+          "label": "提交时间",
+          "type": "时间",
+          "required": true,
+          "description": "审核单生成时间，同时作为列表排序依据。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "state",
+          "label": "审核结果",
+          "type": "枚举",
+          "required": true,
+          "description": "审核单结论，取值包含待审核、已通过、已驳回、已撤销。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "reviewedBy",
+          "label": "处理人",
+          "type": "文本",
+          "required": false,
+          "description": "给出结论的审核人；单据被撤销时为执行撤销的操作人。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "reviewedAt",
+          "label": "处理时间",
+          "type": "时间",
+          "required": false,
+          "description": "给出结论或撤销的时间。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "rules": [
+        "一条审核单对应一名人员，单据只包含需审核的设备，不包含同期直接下发的设备。",
+        "列表按提交时间由新到旧排序。",
+        "申请门禁点位默认展示前两个名称，超出部分以数量收起，悬停后可查看本单全部点位名称。",
+        "被授权人员、所属机构、门禁点位名称超出一行时以省略号呈现，悬停可查看完整内容。",
+        "待审核页签支持多选，勾选在翻页后保留；已处理页签不提供多选。",
+        "已处理页签的审核结果区分已通过、已驳回、已撤销，其中已撤销表示单据因人员权限关闭或授权配置变更而失效，未产生本次授权。",
+        "处理完成后，该审核单从待审核移出并进入已处理页签，两个页签的数量同步更新。",
+        "处理完成后若当前页已无数据且不在第一页，回到上一页。",
+        "审核单没有超时状态，也不提供催办能力。",
+        "序号按当前页顺序连续编号，翻页后连续。",
+        "列表每页可选 10、20、50 条，默认每页 10 条。"
+      ],
+      "ruleImages": [],
+      "interactions": [
+        {
+          "trigger": "勾选审核单",
+          "action": "选择待处理人员",
+          "description": "所选单据跨页保留，用于批量审核。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "点击审核",
+          "action": "处理该审核单",
+          "description": "打开审核界面，展示人员信息、申请设备与通行时间，可给出同意或不同意结论。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "点击详情",
+          "action": "查看已处理记录",
+          "description": "以只读方式展示审核结论、审核人、审核时间与审核意见。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "切换页码或每页条数",
+          "action": "翻页浏览",
+          "description": "展示对应页的审核单，已勾选的待审核单保持选中。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "source": "ai",
+      "status": "generated"
+    },
+    {
+      "id": "arp-review",
+      "title": "审核处理",
+      "purpose": "核对一名人员的申请范围与通行时间后给出审核结论。",
+      "summary": "展示人员、机构、提交信息与申请设备明细（含开放周期、开放时段、有效期），填写审核意见后选择同意或不同意。",
+      "requirements": [
+        {
+          "title": "核对申请范围",
+          "priority": "P0",
+          "details": "逐条展示本单申请的门禁点位、门禁位置、开放周期、开放时段与有效期，作为审核依据。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "title": "给出审核结论",
+          "priority": "P0",
+          "details": "提供同意与不同意两种结论，同意后设备生效并按最新范围重新下发，不同意后本次申请的设备不生效。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "title": "填写审核意见",
+          "priority": "P0",
+          "details": "审核意见对同意为选填，对不同意必填，最多 80 字。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "title": "查看已处理的审核记录",
+          "priority": "P1",
+          "details": "已处理单据以只读方式展示结论、审核人、审核时间与审核意见，不再提供结论操作。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "fields": [
+        {
+          "name": "personName",
+          "label": "被授权人员",
+          "type": "文本",
+          "required": true,
+          "description": "本次申请的人员姓名，与审核结论状态一同展示。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "orgPath",
+          "label": "所属机构",
+          "type": "文本",
+          "required": true,
+          "description": "人员所属机构 / 部门 / 班组全路径。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "submittedBy",
+          "label": "提交人",
+          "type": "文本",
+          "required": true,
+          "description": "发起本次开通并触发审核的人。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "submittedAt",
+          "label": "提交时间",
+          "type": "时间",
+          "required": true,
+          "description": "审核单生成时间。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "gateName",
+          "label": "门禁点位",
+          "type": "文本",
+          "required": true,
+          "description": "本单申请审核的门禁点位名称。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "gatePos",
+          "label": "门禁位置",
+          "type": "文本",
+          "required": true,
+          "description": "门禁点位所在楼栋、楼层与区域。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "weekdayText",
+          "label": "开放周期",
+          "type": "文本",
+          "required": true,
+          "description": "提交时的允许通行星期，如周一至周五。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "timeText",
+          "label": "开放时段",
+          "type": "文本",
+          "required": true,
+          "description": "提交时的每日允许通行时段，多段以顿号分隔。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "validText",
+          "label": "有效期",
+          "type": "文本",
+          "required": true,
+          "description": "提交时的有效期，展示为永久或起止日期。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "reviewRemark",
+          "label": "审核意见",
+          "type": "多行文本",
+          "required": false,
+          "description": "本次审核的说明，选择不同意时必填，最多 80 字。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "rules": [
+        "审核结论一经提交不可撤回与修改。",
+        "同意：本单申请的设备判定为审核通过，该设备自此具备通行资格；同时按该人员当前获准的全部设备重新下发一次，提示中给出重新下发的设备数。",
+        "不同意：本次申请的设备不生效，已生效的其他设备权限保留；不同意必须填写原因，未填写时不允许提交。",
+        "同一人员一次审核只针对一条审核单，单据内的多个门禁设备给出同一结论，不逐台分别处理。",
+        "审核意见最多 80 字，超出不可输入。",
+        "审核人与审核时间记录为当前操作人及提交时间。",
+        "已处理单据为只读，底部仅提供关闭；单据为撤销状态时，审核人与审核时间以撤销人和撤销时间呈现。",
+        "同一审核单只能处理一次，处理成功后从待审核移出。",
+        "未提交直接退出时不做任何变更。"
+      ],
+      "ruleImages": [],
+      "interactions": [
+        {
+          "trigger": "点击审核",
+          "action": "打开审核界面",
+          "description": "载入该审核单的人员信息、申请设备与提交时的通行时间，审核意见为空。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "点击同意",
+          "action": "审核通过",
+          "description": "本单设备判定通过并按人员当前获准设备重新下发，提示已同意及重新下发的设备数。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "点击不同意",
+          "action": "驳回本次申请",
+          "description": "校验审核意见后驳回，本次申请的设备不生效，并提示本次申请的门禁点位不生效。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "点击取消或关闭",
+          "action": "退出审核界面",
+          "description": "待审核时取消不做任何变更，已处理时只读关闭。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "source": "ai",
+      "status": "generated"
+    },
+    {
+      "id": "arp-batch",
+      "title": "批量审核",
+      "purpose": "对多名人员的审核单一次给出统一结论，减少逐条处理成本。",
+      "summary": "弹窗展示已选人员的机构、开放时段与门禁点位数，填写统一审核意见后选择同意或不同意。",
+      "requirements": [
+        {
+          "title": "确认批量处理范围",
+          "priority": "P0",
+          "details": "在提交前列出本次将处理的被授权人员、所属机构、开放时段与门禁点位数，便于核对范围。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "title": "统一给出审核结论",
+          "priority": "P0",
+          "details": "一次为所选全部审核单给出同一结论与同一审核意见。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "title": "按人员分别生效",
+          "priority": "P0",
+          "details": "同意后每个人员按其自身当前获准设备分别重新下发，结果合并提示。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "fields": [
+        {
+          "name": "selection",
+          "label": "已选人员",
+          "type": "集合",
+          "required": true,
+          "description": "本次批量处理的人员清单，含姓名、所属机构、开放时段与门禁点位数。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "batchRemark",
+          "label": "审核意见",
+          "type": "多行文本",
+          "required": false,
+          "description": "统一应用于本批审核单的说明，选择不同意时必填，最多 80 字。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "rules": [
+        "批量审核仅处理勾选状态的待审核单，未勾选时不允许打开。",
+        "同一审核意见应用于本批全部审核单。",
+        "选择不同意时必须填写原因，未填写时不允许提交。",
+        "审核意见最多 80 字。",
+        "提交成功后关闭弹窗、清空已勾选人员，并提示本批人员数、门禁点位总数与重新下发的设备数。",
+        "处理后若当前页已无数据且不在第一页，回到上一页。",
+        "取消时不做任何变更，已勾选人员保持勾选。"
+      ],
+      "ruleImages": [],
+      "interactions": [
+        {
+          "trigger": "勾选审核单后点击批量审核",
+          "action": "打开批量审核",
+          "description": "展示已选人员清单与统一审核意见输入。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "点击同意",
+          "action": "批量审核通过",
+          "description": "本批审核单全部判定通过，逐人重新下发并汇总提示。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "点击不同意",
+          "action": "批量驳回",
+          "description": "校验审核意见后驳回本批审核单，本次申请的设备均不生效。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "点击取消",
+          "action": "放弃本次批量审核",
+          "description": "关闭弹窗，不做任何变更。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "source": "ai",
+      "status": "generated"
+    }
+  ]
+}

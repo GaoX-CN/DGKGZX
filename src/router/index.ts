@@ -20,11 +20,6 @@ const router = createRouter({
           component: () => import('@/pages/park/MaintenanceVehicle.vue'),
         },
         {
-          path: '/park/access-authorization',
-          name: 'AccessAuthorization',
-          component: () => import('@/pages/park/AccessAuthorization.vue'),
-        },
-        {
           path: '/park/access-review-rule',
           name: 'AccessReviewRule',
           component: () => import('@/pages/park/AccessReviewRule.vue'),
@@ -33,6 +28,21 @@ const router = createRouter({
           path: '/park/access-review-pending',
           name: 'AccessReviewPending',
           component: () => import('@/pages/park/AccessReviewPending.vue'),
+        },
+        {
+          path: '/park/access-dispatch-log',
+          name: 'AccessDispatchLog',
+          component: () => import('@/pages/park/AccessDispatchLog.vue'),
+        },
+        {
+          path: '/park/access-grant-config',
+          name: 'AccessGrantConfig',
+          component: () => import('@/pages/park/AccessGrantConfig.vue'),
+        },
+        {
+          path: '/park/access-permission-opening',
+          name: 'AccessPermissionOpening',
+          component: () => import('@/pages/park/AccessPermissionOpening.vue'),
         },
         {
           path: '/security/people-flow',

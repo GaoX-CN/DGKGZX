@@ -41,7 +41,7 @@
 
     <!-- 配置列表 -->
     <el-table :data="tableData" v-loading="loading" border stripe style="width: 100%">
-      <el-table-column type="index" label="序号" width="56" align="center" fixed />
+      <el-table-column type="index" label="序号" width="56" align="center" />
       <el-table-column prop="name" label="配置名称" min-width="200" show-overflow-tooltip />
       <el-table-column label="受控机构/机构类型" min-width="210" show-overflow-tooltip>
         <template #default="{ row }">{{ row.orgText }}</template>
@@ -463,6 +463,8 @@ import {
   FolderOpened,
   QuestionFilled,
 } from '@element-plus/icons-vue'
+import { orgList, orgTypeOf, reviewRules as rules } from '@/data/accessFlowState'
+import type { OrgType, ReviewRule } from '@/data/accessFlowState'
 
 /* ---------------- 类型 ---------------- */
 interface GatePoint {
@@ -473,32 +475,12 @@ interface GatePoint {
   area: string
 }
 
-type OrgType = '租户' | '监管单位' | '内部单位' | '物业单位' | '服务外包单位'
-
-interface OrgItem {
-  name: string
-  type: OrgType
-}
-
-interface ReviewRule {
-  id: number
-  name: string
-  orgTypes: OrgType[]
-  orgs: string[]
-  gateIds: string[]
-  enabled: boolean
-  remark: string
-  updatedBy: string
-  updatedAt: string
-}
-
 interface RuleRow extends ReviewRule {
   orgText: string
   gateCount: number
   gateNames: string[]
   gatePreview: string[]
 }
-
 
 /* ---------------- 门禁点位 ---------------- */
 const gatePoints: GatePoint[] = [
@@ -699,165 +681,16 @@ const buildingOptions = computed(() => {
 /* ---------------- 机构与机构类型 ---------------- */
 const orgTypeOptions: OrgType[] = ['租户', '监管单位', '内部单位', '物业单位', '服务外包单位']
 
-const orgList: OrgItem[] = [
-  { name: '顺丰航空', type: '租户' },
-  { name: '菜鸟供应链', type: '租户' },
-  { name: '海关', type: '监管单位' },
-  { name: '边检', type: '监管单位' },
-  { name: '园区运营方（管理公司）', type: '内部单位' },
-  { name: '园区物业服务中心', type: '物业单位' },
-  { name: '安保外包服务商', type: '服务外包单位' },
-  { name: '保洁外包服务商', type: '服务外包单位' },
-]
-
 const orgGroups = computed(() =>
   orgTypeOptions
     .map(type => ({ type, items: orgList.filter(org => org.type === type) }))
     .filter(group => group.items.length > 0)
 )
 
-function orgTypeOf(name: string): OrgType | '' {
-  return orgList.find(org => org.name === name)?.type || ''
-}
-
 function orgTextOf(rule: ReviewRule): string {
   const names = [...rule.orgTypes, ...rule.orgs]
   return names.length ? names.join('、') : '—'
 }
-
-/* ---------------- 审核配置数据 ---------------- */
-const seedRules: ReviewRule[] = [
-  {
-    id: 1,
-    name: '租户类机构 · 园区大门授权审核',
-    orgTypes: ['租户'],
-    orgs: [],
-    gateIds: ['park-main-gate', 'park-cargo-gate', 'park-staff-gate'],
-    enabled: true,
-    remark: '按机构类型配置，新入驻租户自动纳入',
-    updatedBy: '园区通行管理员',
-    updatedAt: '2026-11-04 09:12',
-  },
-  {
-    id: 2,
-    name: '监管单位 · 园区大门授权审核',
-    orgTypes: ['监管单位'],
-    orgs: [],
-    gateIds: ['park-main-gate', 'park-cargo-gate', 'park-visitor-gate'],
-    enabled: true,
-    remark: '海关、边检等监管单位共用园区大门',
-    updatedBy: '园区通行管理员',
-    updatedAt: '2026-11-04 09:15',
-  },
-  {
-    id: 3,
-    name: '服务外包单位 · 公共通道授权审核',
-    orgTypes: ['服务外包单位'],
-    orgs: [],
-    gateIds: ['ctrl-1f-1', 'ctrl-1f-2', 'ctrl-1f-3', 'ctrl-1f-4', 'park-staff-gate'],
-    enabled: true,
-    remark: '保洁、安保等外包人员流动性大，统一受控',
-    updatedBy: '园区通行管理员',
-    updatedAt: '2026-11-04 09:20',
-  },
-  {
-    id: 4,
-    name: '内部单位 · 设备机房授权审核',
-    orgTypes: ['内部单位'],
-    orgs: [],
-    gateIds: ['bldg-a-room', 'ctrl-1f-1'],
-    enabled: true,
-    remark: '机房属重点部位，内部单位同样需审批',
-    updatedBy: '园区通行管理员',
-    updatedAt: '2026-11-03 16:40',
-  },
-  {
-    id: 5,
-    name: '物业单位 · 设备机房授权审核',
-    orgTypes: ['物业单位'],
-    orgs: [],
-    gateIds: ['bldg-a-room', 'ctrl-1f-2'],
-    enabled: true,
-    remark: '',
-    updatedBy: '园区通行管理员',
-    updatedAt: '2026-11-03 16:42',
-  },
-  {
-    id: 6,
-    name: '顺丰航空 · 冷链作业区授权审核',
-    orgTypes: [],
-    orgs: ['顺丰航空'],
-    gateIds: ['cold-store', 'ct-l2-dock-1'],
-    enabled: true,
-    remark: '仅冷库使用方需受控，按具体机构配置',
-    updatedBy: '园区通行管理员',
-    updatedAt: '2026-10-28 14:12',
-  },
-  {
-    id: 7,
-    name: '菜鸟供应链 · 冷链作业区授权审核',
-    orgTypes: [],
-    orgs: ['菜鸟供应链'],
-    gateIds: ['cold-store', 'ct-l5-import-1'],
-    enabled: true,
-    remark: '',
-    updatedBy: '园区通行管理员',
-    updatedAt: '2026-10-28 14:20',
-  },
-  {
-    id: 8,
-    name: '监管单位 · 海关监管区授权审核',
-    orgTypes: ['监管单位'],
-    orgs: [],
-    gateIds: ['hg-l1-check-1', 'hg-l1-check-2', 'ff-l1-customs-1'],
-    enabled: true,
-    remark: '含监管区通道，需与海关确认后开通',
-    updatedBy: '园区通行管理员',
-    updatedAt: '2026-10-30 09:45',
-  },
-  {
-    id: 9,
-    name: '顺丰航空 · 1F公共通道授权审核',
-    orgTypes: [],
-    orgs: ['顺丰航空'],
-    gateIds: ['ctrl-1f-1', 'ctrl-1f-2', 'ctrl-1f-3', 'ctrl-1f-4'],
-    enabled: true,
-    remark: '1F 公共通道连通货站与办公区',
-    updatedBy: '园区通行管理员',
-    updatedAt: '2026-10-25 11:05',
-  },
-  {
-    id: 10,
-    name: '菜鸟供应链 · 1F公共通道授权审核',
-    orgTypes: [],
-    orgs: ['菜鸟供应链'],
-    gateIds: ['ctrl-1f-1', 'ctrl-1f-2'],
-    enabled: false,
-    remark: '2026-10 起改由机构通行管理员自行管控',
-    updatedBy: '园区通行管理员',
-    updatedAt: '2026-10-22 15:37',
-  },
-  {
-    id: 11,
-    name: '顺丰航空 / 菜鸟供应链 · CT楼电梯厅授权审核',
-    orgTypes: [],
-    orgs: ['顺丰航空', '菜鸟供应链'],
-    gateIds: ['ct-l1-elev-1', 'ct-l2-elev-1', 'ct-l3-elev-1'],
-    enabled: true,
-    remark: '跨机构共用电梯厅，统一由物业管控',
-    updatedBy: '园区通行管理员',
-    updatedAt: '2026-10-20 09:18',
-  },
-]
-
-const rules = ref<ReviewRule[]>(
-  seedRules.map(rule => ({
-    ...rule,
-    orgTypes: [...rule.orgTypes],
-    orgs: [...rule.orgs],
-    gateIds: [...rule.gateIds],
-  }))
-)
 
 /* ---------------- 行数据 ---------------- */
 function toRow(rule: ReviewRule): RuleRow {

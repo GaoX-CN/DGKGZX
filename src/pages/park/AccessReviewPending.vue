@@ -3,16 +3,11 @@
     <!-- 搜索栏 -->
     <el-form :model="query" inline class="arp-search">
       <el-form-item label="被授权人员">
-        <el-input v-model="query.keyword" placeholder="请输入姓名/卡号" clearable style="width: 190px" />
+        <el-input v-model="query.keyword" placeholder="请输入姓名/工号" clearable style="width: 190px" />
       </el-form-item>
       <el-form-item label="所属机构">
         <el-select v-model="query.org" placeholder="全部" clearable style="width: 200px">
           <el-option v-for="org in orgOptions" :key="org" :label="org" :value="org" />
-        </el-select>
-      </el-form-item>
-      <el-form-item label="受控门禁点位">
-        <el-select v-model="query.gateId" placeholder="全部" clearable filterable style="width: 240px">
-          <el-option v-for="gate in gatePoints" :key="gate.id" :label="gate.name" :value="gate.id" />
         </el-select>
       </el-form-item>
       <el-form-item>
@@ -21,13 +16,27 @@
       </el-form-item>
     </el-form>
 
+    <!-- 页签 -->
+    <el-tabs v-model="activeTab" class="arp-tabs" @tab-change="handleTabChange">
+      <el-tab-pane name="pending">
+        <template #label>
+          待审核<span class="arp-tabs__count">{{ pendingCount }}</span>
+        </template>
+      </el-tab-pane>
+      <el-tab-pane name="reviewed">
+        <template #label>
+          已处理<span class="arp-tabs__count">{{ reviewedCount }}</span>
+        </template>
+      </el-tab-pane>
+    </el-tabs>
+
     <!-- 操作栏 -->
-    <div class="arp-actions">
+    <div v-if="activeTab === 'pending'" class="arp-actions">
       <el-button type="primary" :disabled="selection.length === 0" @click="openBatchReview">批量审核</el-button>
       <span v-if="selection.length > 0" class="arp-actions__count">已选 {{ selection.length }} 人</span>
     </div>
 
-    <!-- 待审核列表 -->
+    <!-- 审核记录列表 -->
     <el-table
       ref="tableRef"
       :data="tableData"
@@ -38,42 +47,51 @@
       row-key="id"
       @selection-change="handleSelectionChange"
     >
-      <el-table-column type="selection" width="45" reserve-selection />
-      <el-table-column type="index" label="序号" width="56" align="center" fixed />
-      <el-table-column prop="personName" label="被授权人员" width="120" fixed show-overflow-tooltip />
-      <el-table-column prop="org" label="所属机构" width="190" show-overflow-tooltip />
-      <el-table-column label="受控门禁点位" min-width="380">
+      <el-table-column v-if="activeTab === 'pending'" type="selection" width="45" reserve-selection fixed />
+      <el-table-column type="index" label="序号" width="56" align="center" />
+      <el-table-column prop="personName" label="被授权人员" width="120" show-overflow-tooltip />
+      <el-table-column prop="orgPath" label="所属机构" min-width="210" show-overflow-tooltip />
+      <el-table-column label="申请门禁点位" min-width="260">
         <template #default="{ row }">
           <div class="arp-gates">
             <el-tag
-              v-for="gateName in row.gatePreview"
-              :key="gateName"
+              v-for="gateId in row.gatePreviewIds"
+              :key="gateId"
               size="small"
               effect="plain"
               class="arp-gates__tag"
-              :title="gateName"
-            >{{ gateName }}</el-tag>
+              :title="gateNameOf(gateId)"
+            >{{ gateNameOf(gateId) }}</el-tag>
             <el-popover
-              v-if="row.gateCount > row.gatePreview.length"
+              v-if="row.gateCount > row.gatePreviewIds.length"
               placement="bottom"
-              :width="320"
+              :width="300"
               trigger="hover"
             >
               <template #reference>
-                <span class="arp-gates__more">+{{ row.gateCount - row.gatePreview.length }}</span>
+                <span class="arp-gates__more">+{{ row.gateCount - row.gatePreviewIds.length }}</span>
               </template>
               <div class="arp-gates__pop">
-                <div v-for="gateName in row.gateNames" :key="gateName" class="arp-gates__pop-item">{{ gateName }}</div>
+                <div v-for="item in row.gates" :key="item.gateId" class="arp-gates__pop-item">{{ item.name }}</div>
               </div>
             </el-popover>
           </div>
         </template>
       </el-table-column>
-      <el-table-column prop="submittedBy" label="提交人" width="130" show-overflow-tooltip />
-      <el-table-column prop="submittedAt" label="提交时间" width="150" />
+      <el-table-column v-if="activeTab === 'pending'" prop="submittedBy" label="提交人" width="120" show-overflow-tooltip />
+      <el-table-column v-if="activeTab === 'pending'" prop="submittedAt" label="提交时间" width="150" />
+      <el-table-column v-if="activeTab === 'reviewed'" label="审核结果" width="96" align="center">
+        <template #default="{ row }">
+          <el-tag size="small" effect="plain" :type="resultTagType(row.state)">{{ resultLabel(row.state) }}</el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column v-if="activeTab === 'reviewed'" prop="reviewedBy" label="处理人" width="110" show-overflow-tooltip />
+      <el-table-column v-if="activeTab === 'reviewed'" prop="reviewedAt" label="处理时间" width="150" />
       <el-table-column label="操作" width="96" fixed="right" align="center">
         <template #default="{ row }">
-          <el-button link type="primary" size="small" @click="openReview(row)">审核</el-button>
+          <el-button link type="primary" size="small" @click="openReview(row)">
+            {{ activeTab === 'pending' ? '审核' : '详情' }}
+          </el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -92,52 +110,63 @@
     <!-- 审核抽屉 -->
     <el-drawer
       v-model="reviewVisible"
-      title="门禁授权审核"
+      :title="isReviewed ? '门禁授权审核详情' : '门禁授权审核'"
       direction="rtl"
-      size="min(760px, 100%)"
+      size="min(880px, 100%)"
       :close-on-click-modal="false"
     >
       <template v-if="currentRow">
         <div class="arp-detail-head">
           <span class="arp-detail-head__name">{{ currentRow.personName }}</span>
-          <el-tag size="small" type="warning" effect="dark">待审核</el-tag>
-          <span class="arp-detail-head__meta">{{ currentRow.org }} · {{ currentRow.post }}</span>
+          <el-tag
+            size="small"
+            :type="isReviewed ? resultTagType(currentRow.state) : 'warning'"
+            :effect="isReviewed ? 'plain' : 'dark'"
+          >
+            {{ isReviewed ? resultLabel(currentRow.state) : '待审核' }}
+          </el-tag>
         </div>
 
         <el-descriptions :column="2" border size="small">
-          <el-descriptions-item label="门禁卡号">{{ currentRow.cardNo }}</el-descriptions-item>
+          <el-descriptions-item label="所属机构">{{ currentRow.orgPath }}</el-descriptions-item>
           <el-descriptions-item label="提交人">{{ currentRow.submittedBy }}</el-descriptions-item>
           <el-descriptions-item label="提交时间" :span="2">{{ currentRow.submittedAt }}</el-descriptions-item>
+          <el-descriptions-item v-if="isReviewed" :label="currentRow.state === 'canceled' ? '撤销人' : '审核人'">{{ currentRow.reviewedBy }}</el-descriptions-item>
+          <el-descriptions-item v-if="isReviewed" :label="currentRow.state === 'canceled' ? '撤销时间' : '审核时间'">{{ currentRow.reviewedAt }}</el-descriptions-item>
+          <el-descriptions-item v-if="isReviewed" label="审核意见" :span="2">
+            {{ currentRow.reviewRemark || '—' }}
+          </el-descriptions-item>
         </el-descriptions>
 
         <div class="arp-section-title">申请门禁点位（{{ currentRow.gateCount }} 个）</div>
-        <el-table :data="currentGates" border stripe size="small" max-height="300">
-          <el-table-column type="index" label="序号" width="52" align="center" />
-          <el-table-column label="门禁点位" min-width="240">
-            <template #default="{ row }">
-              <div class="arp-two-line">
-                <span class="arp-two-line__main">{{ row.name }}</span>
-                <span class="arp-two-line__sub">{{ gateSpaceOf(row.id) }}</span>
-              </div>
-            </template>
-          </el-table-column>
+        <el-table :data="currentGates" border stripe size="small" max-height="320">
+          <el-table-column type="index" label="序号" width="48" align="center" />
+          <el-table-column prop="name" label="门禁点位" min-width="196" show-overflow-tooltip />
+          <el-table-column prop="pos" label="门禁位置" width="150" show-overflow-tooltip />
+          <el-table-column prop="weekdayText" label="开放周期" width="124" show-overflow-tooltip />
+          <el-table-column prop="timeText" label="开放时段" width="106" align="center" />
+          <el-table-column prop="validText" label="有效期" min-width="150" show-overflow-tooltip />
         </el-table>
 
-        <div class="arp-section-title">审核意见</div>
-        <el-input
-          v-model="reviewRemark"
-          type="textarea"
-          :rows="3"
-          maxlength="80"
-          show-word-limit
-          placeholder="选填；选择不同意时须填写原因"
-        />
+        <template v-if="!isReviewed">
+          <div class="arp-section-title">审核意见</div>
+          <el-input
+            v-model="reviewRemark"
+            type="textarea"
+            :rows="3"
+            maxlength="80"
+            show-word-limit
+            placeholder="选填；选择不同意时须填写原因"
+          />
+        </template>
       </template>
 
       <template #footer>
-        <el-button @click="reviewVisible = false">取消</el-button>
-        <el-button type="danger" @click="submitReview('reject')">不同意</el-button>
-        <el-button type="primary" @click="submitReview('approve')">同意</el-button>
+        <el-button @click="reviewVisible = false">{{ isReviewed ? '关闭' : '取消' }}</el-button>
+        <template v-if="!isReviewed">
+          <el-button type="danger" @click="submitReview('reject')">不同意</el-button>
+          <el-button type="primary" @click="submitReview('approve')">同意</el-button>
+        </template>
       </template>
     </el-drawer>
 
@@ -149,15 +178,14 @@
       top="10vh"
       :close-on-click-modal="false"
     >
-      <div class="arp-batch-tip">
-        本次共选择 {{ selection.length }} 名被授权人员，统一审核为同一结果。
-      </div>
-
       <el-table :data="selection" border stripe size="small" max-height="280">
         <el-table-column type="index" label="序号" width="52" align="center" />
-        <el-table-column prop="personName" label="被授权人员" width="120" show-overflow-tooltip />
-        <el-table-column prop="org" label="所属机构" min-width="180" show-overflow-tooltip />
-        <el-table-column prop="gateCount" label="门禁点位数" width="110" align="center" />
+        <el-table-column prop="personName" label="被授权人员" width="110" show-overflow-tooltip />
+        <el-table-column prop="orgPath" label="所属机构" min-width="190" show-overflow-tooltip />
+        <el-table-column label="开放时段" width="132" show-overflow-tooltip>
+          <template #default="{ row }">{{ row.timeText }}</template>
+        </el-table-column>
+        <el-table-column prop="gateCount" label="门禁点位数" width="104" align="center" />
       </el-table>
 
       <div class="arp-section-title">审核意见</div>
@@ -183,273 +211,175 @@
 import { ref, reactive, computed } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Search, Refresh } from '@element-plus/icons-vue'
+import { gateMap, personMap } from '@/data/accessControlData'
+import {
+  approveOrder,
+  personCredentials,
+  rejectOrder,
+  reviewOrders,
+} from '@/data/accessFlowState'
+import type { AccessSetting, ReviewOrder } from '@/data/accessFlowState'
 
 /* ---------------- 类型 ---------------- */
-interface GatePoint {
-  id: string
+type ReviewResult = 'approve' | 'reject'
+/** 审核单状态：待审核 / 已通过 / 已驳回 / 已撤销 */
+type ReviewState = 'pending' | 'approved' | 'rejected' | 'canceled'
+/** 列表页签 */
+type TabKey = 'pending' | 'reviewed'
+
+interface PendingGateRow {
+  gateId: string
   name: string
-  building: string
-  floor: string
-  area: string
+  pos: string
+  weekdayText: string
+  timeText: string
+  validText: string
 }
 
-type ReviewResult = 'approve' | 'reject'
-
-interface PendingRecord {
+interface ReviewRow {
   id: number
+  personKey: string
   personName: string
-  org: string
-  post: string
-  cardNo: string
-  gateIds: string[]
+  /** 机构 / 部门 / 班组 全层级路径 */
+  orgPath: string
+  employeeNo: string
+  gates: PendingGateRow[]
+  /** 列表行内直接展示的门禁点位（最多 2 个） */
+  gatePreviewIds: string[]
+  gateCount: number
+  /** 列表用：全部门禁时段一致则直接显示，否则显示首段与段数 */
+  timeText: string
   submittedBy: string
   submittedAt: string
-}
-
-interface PendingRow extends PendingRecord {
-  gateNames: string[]
-  gatePreview: string[]
-  gateCount: number
+  state: ReviewState
+  reviewRemark: string
+  reviewedBy: string
+  reviewedAt: string
 }
 
 /* ---------------- 门禁点位 ---------------- */
-const gatePoints: GatePoint[] = [
-  { id: 'park-main-gate', name: '园区主大门-人行通道门禁', building: '园区周界', floor: '—', area: '主大门人行通道' },
-  { id: 'park-cargo-gate', name: '园区货运通道大门-门禁', building: '园区周界', floor: '—', area: '货运通道' },
-  { id: 'park-staff-gate', name: '园区员工通道大门-门禁', building: '园区周界', floor: '—', area: '员工通道' },
-  { id: 'park-visitor-gate', name: '园区访客通道大门-门禁', building: '园区周界', floor: '—', area: '访客通道' },
-  { id: 'ct-l1-elev-1', name: 'CT楼L1电梯厅1号-门', building: 'CT楼', floor: 'L1', area: '电梯厅' },
-  { id: 'ct-l2-elev-1', name: 'CT楼L2电梯厅1号-门', building: 'CT楼', floor: 'L2', area: '电梯厅' },
-  { id: 'ct-l3-elev-1', name: 'CT楼L3电梯厅1号-门', building: 'CT楼', floor: 'L3', area: '电梯厅' },
-  { id: 'ct-l2-dock-1', name: 'CT楼L2装卸货区1-4月台-门', building: 'CT楼', floor: 'L2', area: '装卸货区' },
-  { id: 'ct-l5-import-1', name: 'CT楼L5进口提货区-门1', building: 'CT楼', floor: 'L5', area: '进口提货区' },
-  { id: 'ff-l1-customs-1', name: 'FF楼L1出口海关查验停靠区-门1', building: 'FF楼', floor: 'L1', area: '出口海关查验停靠区' },
-  { id: 'hg-l1-check-1', name: '海关大楼L1查验通道-门1', building: '海关大楼', floor: 'L1', area: '查验通道' },
-  { id: 'hg-l1-check-2', name: '海关大楼L1查验通道-门2', building: '海关大楼', floor: 'L1', area: '查验通道' },
-  { id: 'cold-store', name: '冷链仓库门禁', building: '冷链仓库', floor: 'L1', area: '冷库作业区' },
-  { id: 'bldg-a-room', name: 'A栋机房门禁', building: 'A栋', floor: 'L1', area: '机房' },
-  { id: 'ctrl-1f-1', name: '门禁控制器1F-1_门_1', building: '1F', floor: '1F', area: '公共通道' },
-  { id: 'ctrl-1f-2', name: '门禁控制器1F-1_门_2', building: '1F', floor: '1F', area: '公共通道' },
-  { id: 'ctrl-1f-3', name: '门禁控制器1F-1_门_3', building: '1F', floor: '1F', area: '公共通道' },
-  { id: 'ctrl-1f-4', name: '门禁控制器1F-1_门_4', building: '1F', floor: '1F', area: '公共通道' },
-]
-
-const gateMap = new Map<string, GatePoint>(gatePoints.map(gate => [gate.id, gate]))
 const gateNameOf = (gateId: string): string => gateMap.get(gateId)?.name || gateId
 
-function gateSpaceOf(gateId: string): string {
+/** 门禁位置：楼栋·楼层·区域，逐级拼接到具体点位 */
+function gatePositionOf(gateId: string): string {
   const gate = gateMap.get(gateId)
   if (!gate) return '—'
-  return `${gate.building} · ${gate.floor} · ${gate.area}`
+  const parts = [gate.building, gate.floor, gate.area]
+    .map(part => (part || '').trim())
+    .filter(part => part && part !== '—')
+    .filter((part, index, list) => index === 0 || part !== list[index - 1])
+  return parts.join('·') || '—'
 }
 
-/* ---------------- 待审核记录 ---------------- */
-const seedRecords: PendingRecord[] = [
-  {
-    id: 1,
-    personName: '陈志强',
-    org: '顺丰航空',
-    post: '分拣主管',
-    cardNo: 'SF-20241',
-    gateIds: ['park-main-gate', 'park-cargo-gate', 'park-staff-gate'],
-    submittedBy: '李伟',
-    submittedAt: '2026-11-05 09:12',
-  },
-  {
-    id: 2,
-    personName: '黄丽娜',
-    org: '菜鸟供应链',
-    post: '关务专员',
-    cardNo: 'CN-20318',
-    gateIds: ['park-main-gate', 'park-visitor-gate'],
-    submittedBy: '周敏',
-    submittedAt: '2026-11-05 09:05',
-  },
-  {
-    id: 3,
-    personName: '吴天成',
-    org: '海关',
-    post: '查验关员',
-    cardNo: 'HG-1072',
-    gateIds: ['hg-l1-check-1', 'hg-l1-check-2', 'ff-l1-customs-1'],
-    submittedBy: '赵鹏',
-    submittedAt: '2026-11-05 08:58',
-  },
-  {
-    id: 4,
-    personName: '郑婉仪',
-    org: '边检',
-    post: '查验员',
-    cardNo: 'BJ-2043',
-    gateIds: ['park-main-gate', 'park-cargo-gate', 'park-visitor-gate'],
-    submittedBy: '何静',
-    submittedAt: '2026-11-05 08:47',
-  },
-  {
-    id: 5,
-    personName: '林国栋',
-    org: '园区物业服务中心',
-    post: '设备维修技师',
-    cardNo: 'WY-3310',
-    gateIds: ['bldg-a-room', 'ctrl-1f-2'],
-    submittedBy: '邓超',
-    submittedAt: '2026-11-04 17:36',
-  },
-  {
-    id: 6,
-    personName: '苏晓云',
-    org: '园区运营方（管理公司）',
-    post: '弱电工程师',
-    cardNo: 'YQ-1108',
-    gateIds: ['bldg-a-room', 'ctrl-1f-1'],
-    submittedBy: '邓超',
-    submittedAt: '2026-11-04 17:20',
-  },
-  {
-    id: 7,
-    personName: '罗建平',
-    org: '安保外包服务商',
-    post: '安保员',
-    cardNo: 'AB-5087',
-    gateIds: ['ctrl-1f-1', 'ctrl-1f-2', 'ctrl-1f-3', 'ctrl-1f-4', 'park-staff-gate'],
-    submittedBy: '邓超',
-    submittedAt: '2026-11-04 16:52',
-  },
-  {
-    id: 8,
-    personName: '谢丽娟',
-    org: '保洁外包服务商',
-    post: '保洁员',
-    cardNo: 'BJF-2160',
-    gateIds: ['ctrl-1f-1', 'ctrl-1f-2'],
-    submittedBy: '邓超',
-    submittedAt: '2026-11-04 16:40',
-  },
-  {
-    id: 9,
-    personName: '麦嘉俊',
-    org: '顺丰航空',
-    post: '冷链操作员',
-    cardNo: 'SF-20655',
-    gateIds: ['cold-store', 'ct-l2-dock-1'],
-    submittedBy: '李伟',
-    submittedAt: '2026-11-04 15:28',
-  },
-  {
-    id: 10,
-    personName: '冯雪梅',
-    org: '菜鸟供应链',
-    post: '仓储调度',
-    cardNo: 'CN-20477',
-    gateIds: ['cold-store', 'ct-l5-import-1'],
-    submittedBy: '周敏',
-    submittedAt: '2026-11-04 15:10',
-  },
-  {
-    id: 11,
-    personName: '谭志明',
-    org: '顺丰航空',
-    post: '分拣员',
-    cardNo: 'SF-20512',
-    gateIds: ['ctrl-1f-1', 'ctrl-1f-2', 'ctrl-1f-3', 'ctrl-1f-4'],
-    submittedBy: '李伟',
-    submittedAt: '2026-11-04 14:35',
-  },
-  {
-    id: 12,
-    personName: '蔡洁仪',
-    org: '菜鸟供应链',
-    post: '关务助理',
-    cardNo: 'CN-20390',
-    gateIds: ['ctrl-1f-1', 'ctrl-1f-2'],
-    submittedBy: '周敏',
-    submittedAt: '2026-11-04 14:12',
-  },
-  {
-    id: 13,
-    personName: '高伟豪',
-    org: '顺丰航空',
-    post: '装卸主管',
-    cardNo: 'SF-20488',
-    gateIds: ['ct-l1-elev-1', 'ct-l2-elev-1', 'ct-l3-elev-1'],
-    submittedBy: '李伟',
-    submittedAt: '2026-11-04 11:50',
-  },
-  {
-    id: 14,
-    personName: '石嘉欣',
-    org: '菜鸟供应链',
-    post: '运输协调',
-    cardNo: 'CN-20501',
-    gateIds: ['ct-l1-elev-1', 'ct-l2-elev-1', 'ct-l3-elev-1'],
-    submittedBy: '周敏',
-    submittedAt: '2026-11-04 11:32',
-  },
-  {
-    id: 15,
-    personName: '何家豪',
-    org: '海关',
-    post: '监管关员',
-    cardNo: 'HG-1105',
-    gateIds: ['hg-l1-check-1', 'hg-l1-check-2'],
-    submittedBy: '赵鹏',
-    submittedAt: '2026-11-04 10:26',
-  },
-  {
-    id: 16,
-    personName: '温美玲',
-    org: '边检',
-    post: '旅检员',
-    cardNo: 'BJ-2088',
-    gateIds: ['park-main-gate', 'park-visitor-gate'],
-    submittedBy: '何静',
-    submittedAt: '2026-11-04 10:04',
-  },
-]
+const WEEKDAY_LABEL = ['一', '二', '三', '四', '五', '六', '日']
 
-const records = ref<PendingRecord[]>(seedRecords.map(record => ({ ...record, gateIds: [...record.gateIds] })))
+function weekdaysText(days: number[]): string {
+  const list = [...new Set(days)].sort((a, b) => a - b)
+  if (list.length === 0) return '—'
+  return list.map(day => `周${WEEKDAY_LABEL[day - 1]}`).join('、')
+}
 
-function toRow(record: PendingRecord): PendingRow {
-  const gateNames = record.gateIds.map(gateNameOf)
+function validTextOf(access: AccessSetting): string {
+  if (access.validMode === 'forever') return '永久'
+  return `${access.validStart} 至 ${access.validEnd}`
+}
+
+function resultLabel(state: ReviewState): string {
+  if (state === 'approved') return '已通过'
+  if (state === 'rejected') return '已驳回'
+  if (state === 'canceled') return '已撤销'
+  return '待审核'
+}
+
+function resultTagType(state: ReviewState): 'success' | 'danger' | 'warning' | 'info' {
+  if (state === 'approved') return 'success'
+  if (state === 'rejected') return 'danger'
+  if (state === 'canceled') return 'info'
+  return 'warning'
+}
+
+/* ---------------- 审核单 ---------------- */
+/** 当前登录的园区通行管理员，审核记录落此人 */
+const REVIEWER_NAME = '周振国'
+
+function toRow(order: ReviewOrder): ReviewRow {
+  const person = personMap.get(order.personKey)
+  const credential = personCredentials[order.personKey]
+  const weekdayText = weekdaysText(order.access.weekdays)
+  const slotText = order.access.slots.map(slot => `${slot[0]}-${slot[1]}`).join('、') || '—'
+  const validText = validTextOf(order.access)
+  const gates: PendingGateRow[] = order.gateIds.map(gateId => ({
+    gateId,
+    name: gateNameOf(gateId),
+    pos: gatePositionOf(gateId),
+    weekdayText,
+    timeText: slotText,
+    validText,
+  }))
   return {
-    ...record,
-    gateNames,
-    gatePreview: gateNames.slice(0, 2),
-    gateCount: gateNames.length,
+    id: order.id,
+    personKey: order.personKey,
+    personName: person?.name || order.personKey,
+    orgPath: [person?.org, person?.dept, person?.team].filter(Boolean).join('/') || '—',
+    employeeNo: person?.employeeNo || credential?.no || '—',
+    gates,
+    gatePreviewIds: order.gateIds.slice(0, 2),
+    gateCount: gates.length,
+    timeText: slotText,
+    submittedBy: order.submittedBy,
+    submittedAt: order.submittedAt,
+    state: order.state,
+    reviewRemark: order.reviewRemark,
+    reviewedBy: order.reviewedBy,
+    reviewedAt: order.reviewedAt,
   }
 }
 
 /* ---------------- 列表 ---------------- */
-const orgOptions = Array.from(new Set(seedRecords.map(record => record.org)))
+const orgOptions = computed(() =>
+  Array.from(new Set(reviewOrders.value.map(order => personMap.get(order.personKey)?.org || '').filter(Boolean)))
+)
 
 const query = reactive({
   keyword: '',
   org: '',
-  gateId: '',
 })
 
 const applied = reactive({
   keyword: '',
   org: '',
-  gateId: '',
 })
 
+const activeTab = ref<TabKey>('pending')
 const page = ref(1)
 const pageSize = ref(10)
 const loading = ref(false)
 
-const filteredRows = computed<PendingRow[]>(() => {
-  const keyword = applied.keyword.trim().toLowerCase()
-  return records.value
+const allRows = computed<ReviewRow[]>(() =>
+  reviewOrders.value
+    .slice()
+    .sort((left, right) => (left.submittedAt < right.submittedAt ? 1 : -1))
     .map(toRow)
-    .filter(row => {
-      if (keyword && !row.personName.toLowerCase().includes(keyword) && !row.cardNo.toLowerCase().includes(keyword)) {
-        return false
-      }
-      if (applied.org && row.org !== applied.org) return false
-      if (applied.gateId && !row.gateIds.includes(applied.gateId)) return false
-      return true
-    })
+)
+
+const pendingCount = computed(() => allRows.value.filter(row => row.state === 'pending').length)
+const reviewedCount = computed(() => allRows.value.filter(row => row.state !== 'pending').length)
+
+const filteredRows = computed<ReviewRow[]>(() => {
+  const keyword = applied.keyword.trim().toLowerCase()
+  return allRows.value.filter(row => {
+    const stateMatched = activeTab.value === 'pending' ? row.state === 'pending' : row.state !== 'pending'
+    if (!stateMatched) return false
+    if (
+      keyword &&
+      !row.personName.toLowerCase().includes(keyword) &&
+      !row.employeeNo.toLowerCase().includes(keyword)
+    ) {
+      return false
+    }
+    if (applied.org && row.orgPath.split('/')[0] !== applied.org) return false
+    return true
+  })
 })
 
 const total = computed(() => filteredRows.value.length)
@@ -459,25 +389,28 @@ const tableData = computed(() => {
   return filteredRows.value.slice(start, start + pageSize.value)
 })
 
+function handleTabChange() {
+  page.value = 1
+  clearSelection()
+}
+
 function handleSearch() {
   applied.keyword = query.keyword
   applied.org = query.org
-  applied.gateId = query.gateId
   page.value = 1
 }
 
 function handleReset() {
   query.keyword = ''
   query.org = ''
-  query.gateId = ''
   handleSearch()
 }
 
 /* ---------------- 多选 ---------------- */
 const tableRef = ref()
-const selection = ref<PendingRow[]>([])
+const selection = ref<ReviewRow[]>([])
 
-function handleSelectionChange(rows: PendingRow[]) {
+function handleSelectionChange(rows: ReviewRow[]) {
   selection.value = rows
 }
 
@@ -486,21 +419,31 @@ function clearSelection() {
   selection.value = []
 }
 
-/* ---------------- 审核 ---------------- */
+/* ---------------- 详情 / 审核 ---------------- */
 const reviewVisible = ref(false)
 const reviewRemark = ref('')
-const currentRow = ref<PendingRow | null>(null)
+const currentRow = ref<ReviewRow | null>(null)
 
-const currentGates = computed<GatePoint[]>(() => {
-  const row = currentRow.value
-  if (!row) return []
-  return row.gateIds.map(gateId => gateMap.get(gateId)).filter((gate): gate is GatePoint => Boolean(gate))
-})
+const currentGates = computed<PendingGateRow[]>(() => currentRow.value?.gates || [])
+/** 已审核记录只读，抽屉切到详情模式 */
+const isReviewed = computed(() => (currentRow.value?.state ?? 'pending') !== 'pending')
 
-function openReview(row: PendingRow) {
+function openReview(row: ReviewRow) {
   currentRow.value = row
   reviewRemark.value = ''
   reviewVisible.value = true
+}
+
+function applyReview(ids: number[], result: ReviewResult, opinion: string): number {
+  let dispatched = 0
+  ids.forEach(id => {
+    if (result === 'approve') {
+      dispatched += approveOrder(id, REVIEWER_NAME).dispatchedGates
+    } else {
+      rejectOrder(id, opinion, REVIEWER_NAME)
+    }
+  })
+  return dispatched
 }
 
 function submitReview(result: ReviewResult) {
@@ -513,15 +456,15 @@ function submitReview(result: ReviewResult) {
     return
   }
 
-  records.value = records.value.filter(record => record.id !== row.id)
+  const dispatched = applyReview([row.id], result, opinion)
   reviewVisible.value = false
   clearSelection()
   if (tableData.value.length === 0 && page.value > 1) page.value -= 1
 
   ElMessage.success(
     result === 'approve'
-      ? `已同意「${row.personName}」的 ${row.gateCount} 个门禁点位授权，权限已下发至门禁设备`
-      : `已不同意「${row.personName}」的授权申请，本次授权不生效`
+      ? `已同意「${row.personName}」的 ${row.gateCount} 个门禁点位授权，${dispatched} 个点位已重新下发`
+      : `已不同意「${row.personName}」的授权申请，本次申请的门禁点位不生效`
   )
 }
 
@@ -548,17 +491,16 @@ function submitBatchReview(result: ReviewResult) {
     return
   }
 
-  const ids = rows.map(row => row.id)
   const gateTotal = rows.reduce((sum, row) => sum + row.gateCount, 0)
-  records.value = records.value.filter(record => !ids.includes(record.id))
+  const dispatched = applyReview(rows.map(row => row.id), result, opinion)
   batchVisible.value = false
   clearSelection()
   if (tableData.value.length === 0 && page.value > 1) page.value -= 1
 
   ElMessage.success(
     result === 'approve'
-      ? `已同意 ${rows.length} 名人员的 ${gateTotal} 个门禁点位授权，权限已下发至门禁设备`
-      : `已不同意 ${rows.length} 名人员的授权申请，本次授权均不生效`
+      ? `已同意 ${rows.length} 名人员的 ${gateTotal} 个门禁点位授权，${dispatched} 个点位已重新下发`
+      : `已不同意 ${rows.length} 名人员的授权申请，本次申请的门禁点位均不生效`
   )
 }
 </script>
@@ -573,6 +515,20 @@ function submitBatchReview(result: ReviewResult) {
   margin-bottom: 4px;
 }
 
+.arp-tabs :deep(.el-tabs__header) {
+  margin-bottom: 8px;
+}
+
+.arp-tabs :deep(.el-tabs__content) {
+  display: none;
+}
+
+.arp-tabs__count {
+  margin-left: 4px;
+  font-size: 12px;
+  color: #909399;
+}
+
 .arp-actions {
   display: flex;
   align-items: center;
@@ -583,17 +539,6 @@ function submitBatchReview(result: ReviewResult) {
 .arp-actions__count {
   font-size: 12px;
   color: #909399;
-}
-
-.arp-batch-tip {
-  margin-bottom: 12px;
-  padding: 8px 12px;
-  font-size: 12px;
-  line-height: 1.6;
-  color: #606266;
-  border: 1px solid #ebeef5;
-  border-radius: 4px;
-  background: #fafbfc;
 }
 
 .arp-gates {
@@ -643,31 +588,10 @@ function submitBatchReview(result: ReviewResult) {
   color: #303133;
 }
 
-.arp-detail-head__meta {
-  font-size: 12px;
-  color: #909399;
-}
-
 .arp-section-title {
   margin: 16px 0 8px;
   font-size: 13px;
   font-weight: 600;
   color: #303133;
-}
-
-.arp-two-line {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.arp-two-line__main {
-  font-size: 13px;
-  color: #303133;
-}
-
-.arp-two-line__sub {
-  font-size: 12px;
-  color: #a8abb2;
 }
 </style>

@@ -1,0 +1,737 @@
+{
+  "pageName": "AccessPermissionOpening",
+  "pageId": "AccessPermissionOpening",
+  "version": "1.1.0",
+  "lastUpdated": "2026-11-26T09:10:00.000Z",
+  "intent": {
+    "type": "workflow",
+    "summary": "以人员视角查看由授权配置展开的门禁设备清单，执行通行权限开通、关闭与开通时间设置，并跟踪每台设备的审核与可通行结果。"
+  },
+  "overview": "通行权限开通用于回答「这个人现在能不能过、卡在哪一步」。页面左侧按组织机构定位人员，右侧以人员为行展示其可通行设备数、权限状态、审核状态、有效期与操作信息。人员名下设备由门禁授权配置展开得到，为多条配置的并集；开通时设置一套通行时间（有效期、开放周期、开放时段），该套时间作用于该人员名下全部设备。开通时逐台判断设备是否命中启用中的审核规则：未命中或此前已有有效审核通过结论的直接下发；命中的且无有效结论的暂缓下发，并按人员生成一条审核单进入门禁授权审核。审核通过后按该人员当前获准的全部设备重新下发一次，驳回则本次申请的设备不生效、已生效部分保留。已开通人员可关闭权限，关闭后权限归零、审核结论失效、未完成的审核单撤销。",
+  "modules": [
+    {
+      "id": "apo-search",
+      "title": "人员与通行状态查询",
+      "purpose": "按组织机构与人员、权限状态、审核状态缩小人员范围，快速找到待开通或异常人员。",
+      "summary": "左侧组织部门树按机构—部门—班组定位人员，右侧支持按人员关键词、权限状态与审核状态筛选。",
+      "requirements": [
+        {
+          "title": "按组织机构定位人员",
+          "priority": "P0",
+          "details": "左侧以机构、部门、班组三级树展示组织，点击任一节点仅展示该节点范围内的人员，并支持搜索部门快速定位节点。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "title": "切换统计与筛选范围",
+          "priority": "P1",
+          "details": "可在「包含下级」与「只看本层级」之间切换，切换后人员列表范围与未开通人数提示同步变化。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "title": "按人员与状态筛选",
+          "priority": "P0",
+          "details": "支持按姓名或工号检索人员，并可按权限状态（全部开通、部分开通、未开通）与审核状态（审核中、已驳回、通过、无需审核）筛选。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "fields": [
+        {
+          "name": "treeNode",
+          "label": "组织部门",
+          "type": "树",
+          "required": false,
+          "description": "机构、部门、班组层级节点，选中后限定人员范围。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "scopeMode",
+          "label": "统计范围",
+          "type": "枚举",
+          "required": true,
+          "description": "节点范围口径，可取包含下级或只看本层级，默认包含下级。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "treeKeyword",
+          "label": "搜索部门",
+          "type": "文本",
+          "required": false,
+          "description": "按部门名称过滤左侧组织树节点。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "keyword",
+          "label": "人员",
+          "type": "文本",
+          "required": false,
+          "description": "按姓名或工号检索人员。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "permissionStatus",
+          "label": "权限状态",
+          "type": "枚举",
+          "required": false,
+          "description": "按开通结果筛选，取值包含全部开通、部分开通、未开通。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "reviewStatus",
+          "label": "审核状态",
+          "type": "枚举",
+          "required": false,
+          "description": "按该人员名下设备的审核结论筛选，取值包含审核中、已驳回、通过、无需审核。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "rules": [
+        "左侧组织树只展示有门禁设备关联的人员所在机构、部门与班组，无人员的层级不出现。",
+        "「包含下级」时列表范围包含其下级全部人员；「只看本层级」时仅展示直属于该层级的人员。",
+        "组织节点只展示节点名称，不附带人员数量；未开通人数在操作栏刷新按钮后统一提示。",
+        "搜索部门只过滤左侧树节点，不改变右侧人员列表范围。",
+        "人员关键词匹配姓名与工号，忽略工号大小写。",
+        "权限状态、审核状态之间为「同时满足」关系，与组织节点、人员关键词叠加生效。",
+        "某节点在当前范围口径下没有直属人员时，提示切换统计范围可查看下级人员。",
+        "执行查询、重置或切换组织节点后，列表回到第一页。",
+        "重置清空人员、权限状态、审核状态、排序与统计范围，并定位到第一个机构节点。"
+      ],
+      "ruleImages": [],
+      "interactions": [
+        {
+          "trigger": "点击组织节点",
+          "action": "按组织范围筛选人员",
+          "description": "右侧仅展示该节点范围内的人员，并回到第一页。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "切换包含下级或只看本层级",
+          "action": "切换统计与筛选口径",
+          "description": "人员列表范围与未开通人数提示按新口径重新计算，并回到第一页。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "输入部门名称",
+          "action": "过滤组织树",
+          "description": "左侧树按部门名称过滤，仅保留匹配节点及其上级。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "点击查询",
+          "action": "筛选人员",
+          "description": "按人员、权限状态、审核状态与当前组织节点展示匹配人员，并提示本次查询到的人数。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "点击重置",
+          "action": "清空筛选条件",
+          "description": "清空全部筛选条件与排序，恢复默认组织节点并展示该范围内全部人员。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "source": "ai",
+      "status": "generated"
+    },
+    {
+      "id": "apo-actions",
+      "title": "批量开通与刷新",
+      "purpose": "对多名未开通人员一次性套用同一套通行时间，并可手动获取最新权限状态。",
+      "summary": "操作栏提供批量开通与刷新，刷新按钮后提示当前组织范围内的未开通人数；批量开通需先在列表中勾选未开通人员。",
+      "requirements": [
+        {
+          "title": "批量开通通行权限",
+          "priority": "P0",
+          "details": "勾选多名未开通人员后，一次填写有效期、开放周期与开放时段，统一为其开通通行权限。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "title": "手动刷新权限状态",
+          "priority": "P1",
+          "details": "支持手动刷新，重新获取人员当前的可通行设备与审核状态。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "title": "查看未开通人员提示",
+          "priority": "P1",
+          "details": "刷新按钮后以「未开通权限人员：N 人」提示当前组织范围内的未开通人数，便于判断还有多少人员待开通。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "fields": [
+        {
+          "name": "unopenedScopeCount",
+          "label": "未开通权限人员",
+          "type": "数字",
+          "required": false,
+          "description": "当前选中组织节点与统计范围下的未开通人数，刷新按钮后展示。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "rules": [
+        "批量开通仅在已勾选人员时可用，未勾选时入口不可点击。",
+        "仅未开通人员可被勾选，已开通人员不参与批量开通。",
+        "批量开通对所选人员使用同一套通行时间，逐个人员独立判断审核与下发，互不影响。",
+        "批量开通完成后清空已勾选人员。",
+        "刷新仅更新展示数据，不改变任何权限与审核结论。",
+        "未开通人数提示按当前选中组织节点与统计范围统计，不随人员关键词、权限状态、审核状态筛选变化。"
+      ],
+      "ruleImages": [],
+      "interactions": [
+        {
+          "trigger": "点击批量开通",
+          "action": "打开批量开通",
+          "description": "展示已选人员清单，并提供有效期、开放周期与开放时段的填写。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "点击刷新",
+          "action": "获取最新权限状态",
+          "description": "重新加载人员可通行设备与审核状态，刷新未开通人数提示，并提示已刷新为最新权限。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "source": "ai",
+      "status": "generated"
+    },
+    {
+      "id": "apo-table",
+      "title": "人员通行权限列表",
+      "purpose": "以人员为粒度呈现开通结果与卡点环节，并提供开通、关闭与详情入口。",
+      "summary": "展示人员、所属部门、可通行设备数、权限状态、审核状态、有效期、操作人与最近更新时间，支持排序、分页、开通与关闭权限。",
+      "requirements": [
+        {
+          "title": "查看人员可通行范围",
+          "priority": "P0",
+          "details": "以「可通行数 / 关联设备总数」展示每名人员的通行情况，点击可通行数可直接进入该人员权限详情。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "title": "按可通行设备数排序",
+          "priority": "P1",
+          "details": "支持按可通行设备数升序或降序排列，便于优先处理可通行范围最小的人员。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "title": "查看权限状态与审核状态",
+          "priority": "P0",
+          "details": "权限状态区分全部开通、部分开通、未开通；审核状态区分审核中、已驳回、通过、无需审核，未开通人员不展示审核状态。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "title": "开通通行权限",
+          "priority": "P0",
+          "details": "未开通人员可直接从行内进入开通，填写通行时间后完成开通。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "title": "关闭通行权限",
+          "priority": "P0",
+          "details": "已开通人员可关闭权限，关闭前二次确认，关闭后权限归零。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "title": "分页浏览",
+          "priority": "P1",
+          "details": "人员较多时按页展示，可调整每页条数。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "fields": [
+        {
+          "name": "name",
+          "label": "人员",
+          "type": "文本",
+          "required": true,
+          "description": "被授权人员姓名，行内以姓名呈现。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "dept",
+          "label": "所属部门",
+          "type": "文本",
+          "required": true,
+          "description": "人员所属部门，用于快速判断归属。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "passableCount",
+          "label": "可通行设备",
+          "type": "数值",
+          "required": true,
+          "description": "该人员当前可通行的门禁设备数，与关联设备总数以「N / 总数 台」呈现。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "totalCount",
+          "label": "关联设备总数",
+          "type": "数值",
+          "required": true,
+          "description": "该人员经授权配置展开后应拥有的门禁设备总数。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "permissionStatus",
+          "label": "权限状态",
+          "type": "枚举",
+          "required": true,
+          "description": "开通结果，全部开通表示全部关联设备均可通行，部分开通表示已开通但存在不可通行设备，未开通表示尚未执行开通。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "reviewStatus",
+          "label": "审核状态",
+          "type": "枚举",
+          "required": false,
+          "description": "该人员名下设备的审核结论汇总，未开通时不适用，展示「—」。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "validText",
+          "label": "有效期",
+          "type": "文本",
+          "required": false,
+          "description": "本次通行时间的有效期，展示为「永久」或起止日期。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "operator",
+          "label": "操作人",
+          "type": "文本",
+          "required": false,
+          "description": "最近一次执行开通或关闭的操作人，未开通时展示「—」。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "updatedAt",
+          "label": "最近更新",
+          "type": "时间",
+          "required": false,
+          "description": "该人员通行权限最近一次变更的时间。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "rules": [
+        "权限状态判定：未执行开通为「未开通」；已开通且全部关联设备可通行为「全部开通」；已开通但存在不可通行设备为「部分开通」。",
+        "设备可通行需同时满足：该人员已开通，且该设备审核结论为无需审核或已通过。",
+        "审核状态判定：已开通人员中存在审核中的设备则为「审核中」；否则存在已驳回设备则为「已驳回」；否则存在已通过设备则为「通过」；全部设备均无需审核则为「无需审核」。",
+        "未开通人员的审核状态展示「—」。",
+        "仅未开通人员可勾选，已开通人员的勾选入口不可用。",
+        "已开通人员不提供开通入口，需先关闭权限再重新开通。",
+        "关闭权限需二次确认，关闭后该人员通行权限归零，已审核通过的结论随之失效，未完成的审核单自动撤销，并记录一次收权下发。",
+        "关闭权限后该人员的权限状态回到未开通，可重新开通。",
+        "序号按当前页顺序连续编号，翻页后连续。",
+        "列表每页可选 10、20、50 条，默认每页 10 条。"
+      ],
+      "ruleImages": [],
+      "interactions": [
+        {
+          "trigger": "点击可通行设备数",
+          "action": "查看权限详情",
+          "description": "打开该人员的权限详情，展示名下设备与各设备的授权来源、审核状态与通行状态。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "点击详情",
+          "action": "查看权限详情",
+          "description": "打开该人员的权限详情，含基本信息、通行时间与设备清单。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "点击开通",
+          "action": "打开开通",
+          "description": "进入该人员的开通界面，可通过详情查看设备后填写通行时间并确认开通。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "点击关闭权限",
+          "action": "关闭该人员通行权限",
+          "description": "二次确认后权限归零，撤销未完成审核单，并提示已关闭。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "点击可通行设备列排序",
+          "action": "按可通行数排序",
+          "description": "在升序、降序与取消排序之间切换，列表随之重排。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "切换页码或每页条数",
+          "action": "翻页浏览",
+          "description": "按当前筛选条件展示对应页的人员。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "source": "ai",
+      "status": "generated"
+    },
+    {
+      "id": "apo-detail",
+      "title": "通行权限详情与开通",
+      "purpose": "查看一名人员名下每台设备的审核与通行结果，并为其设置通行时间完成开通。",
+      "summary": "展示人员基本信息、通行时间、审核中与已驳回设备数量，以及可展开授权来源的设备清单；开通模式下提供有效期、开放周期与开放时段的填写。",
+      "requirements": [
+        {
+          "title": "查看人员通行概况",
+          "priority": "P0",
+          "details": "展示人员姓名、工号、权限状态与审核状态，以及所属机构、操作人、开通时间、有效期、开放周期与开放时段。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "title": "查看逐台设备的审核与通行结果",
+          "priority": "P0",
+          "details": "设备清单展示门禁设备、门禁位置、审核状态与当前状态；不可通行的设备说明原因，如尚未开通、等待审核、审核未通过等。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "title": "查看设备授权来源",
+          "priority": "P0",
+          "details": "可展开任一设备，查看把该设备授予该人员的全部来源，含来源类型、来源对象与门禁组。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "title": "汇总审核中与已驳回设备",
+          "priority": "P1",
+          "details": "在设备清单上方汇总审核中与已驳回的设备数量，便于判断开通被卡在哪一环。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "title": "设置通行时间并开通",
+          "priority": "P0",
+          "details": "填写有效期、开放周期与开放时段后确认开通，一套时间作用于该人员名下全部设备。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "fields": [
+        {
+          "name": "orgPath",
+          "label": "所属机构",
+          "type": "文本",
+          "required": true,
+          "description": "人员所属机构 / 部门 / 班组全路径。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "openedAt",
+          "label": "开通时间",
+          "type": "时间",
+          "required": false,
+          "description": "该人员首次开通通行权限的时间，未开通时展示「—」。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "validMode",
+          "label": "有效期",
+          "type": "枚举",
+          "required": true,
+          "description": "通行时间的有效期口径，可取永久或指定起止日期，默认永久。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "dates",
+          "label": "起止日期",
+          "type": "日期范围",
+          "required": false,
+          "description": "有效期为指定起止日期时的开始与结束日期，该口径下必填。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "weekdays",
+          "label": "开放周期",
+          "type": "集合",
+          "required": true,
+          "description": "允许通行的星期集合，取值为周一至周日，至少选择一天。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "slots",
+          "label": "开放时段",
+          "type": "集合",
+          "required": true,
+          "description": "每日允许通行的时间段，可设置多段，每段含开始与结束时间，至少一段。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "gateName",
+          "label": "门禁设备",
+          "type": "文本",
+          "required": true,
+          "description": "设备清单中的门禁设备名称。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "gatePos",
+          "label": "门禁位置",
+          "type": "文本",
+          "required": true,
+          "description": "设备所在楼栋、楼层与区域。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "gateReview",
+          "label": "审核状态",
+          "type": "枚举",
+          "required": true,
+          "description": "该设备的审核结论，取值包含无需审核、审核中、已通过、已驳回。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "passable",
+          "label": "当前状态",
+          "type": "枚举",
+          "required": true,
+          "description": "该设备当前是否可通行，不可通行时附原因说明。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "sources",
+          "label": "授权来源",
+          "type": "集合",
+          "required": true,
+          "description": "把该设备授予该人员的来源清单，每条含来源类型、来源对象与门禁组。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "rules": [
+        "通行时间默认永久有效，开放周期默认周一至周五，开放时段默认 08:00 至 18:00。",
+        "有效期为指定起止日期时必须选择完整的开始与结束日期，否则不允许开通。",
+        "开放周期至少选择一天，可一键设为工作日（周一至周五）或每天（周一至周日）。",
+        "开放时段至少保留一段且最多三段，可新增与删除时段，仅保留一段时不可删除。",
+        "每段开放时段需填写完整的开始与结束时间，且结束时间必须晚于开始时间。",
+        "一套通行时间作用于该人员名下全部关联设备，不为单台设备单独设置时间。",
+        "开通时逐台判断：未命中启用中的审核规则，或该设备此前已有有效审核通过结论的，直接下发；命中的且无有效结论的暂缓下发，并按人员生成一条审核单。",
+        "同一人员一次开通最多生成一条审核单，单据只包含需审核的设备；已被暂缓的设备不参与本次下发。",
+        "开通成功后提示已为该人员开通通行权限；若存在需审核的门禁点位，补充提示点位数量与已提交审核。",
+        "设备「不可通行」按原因区分提示：尚未开通、等待审核通过后开通、已审核通过待下发、审核未通过（展示驳回原因）。",
+        "同一设备的授权来源可能有多条，展开后逐条列出，来源类型区分个人、部门、人员组。",
+        "详情模式下不展示开通表单，仅可查看；开通模式下可编辑通行时间并确认开通。",
+        "未开通人员不展示审核中与已驳回的汇总。"
+      ],
+      "ruleImages": [],
+      "interactions": [
+        {
+          "trigger": "点击详情",
+          "action": "查看权限详情",
+          "description": "以只读方式展示人员信息、通行时间与设备清单。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "点击开通",
+          "action": "进入开通",
+          "description": "展示人员信息与设备清单，并在下方提供通行时间填写，默认带入常规时间。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "展开设备行",
+          "action": "查看授权来源",
+          "description": "展开后展示把该设备授予该人员的来源类型、来源对象与门禁组。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "切换有效期口径",
+          "action": "展开起止日期选择",
+          "description": "选择指定起止日期时出现日期范围选择，选择永久时收起。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "点击工作日或每天",
+          "action": "批量设置开放周期",
+          "description": "一键勾选周一至周五或周一至周日。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "点击添加时段或删除",
+          "action": "增删开放时段",
+          "description": "在最多三段、至少一段的范围内增减时段。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "点击确认开通",
+          "action": "提交开通",
+          "description": "校验通行时间后执行开通，直接下发的设备即时生效，需审核的设备进入审核并提示数量。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "点击取消或关闭",
+          "action": "退出详情",
+          "description": "开通模式下取消不做任何变更，详情模式下直接关闭。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "source": "ai",
+      "status": "generated"
+    },
+    {
+      "id": "apo-batch",
+      "title": "批量开通",
+      "purpose": "为多名未开通人员一次性套用同一套通行时间，减少重复录入。",
+      "summary": "弹窗展示已选人员与各自关联设备数，并统一填写有效期、开放周期与开放时段后确认开通。",
+      "requirements": [
+        {
+          "title": "确认批量人员范围",
+          "priority": "P0",
+          "details": "在提交前列出本次将开通的人员、所属部门与各自关联的门禁设备数，便于核对范围。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "title": "统一设置通行时间",
+          "priority": "P0",
+          "details": "为全部所选人员设置同一套有效期、开放周期与开放时段后一次性提交。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "title": "按人员独立判定结果",
+          "priority": "P0",
+          "details": "提交后每个人员按其自身设备独立判断审核与下发，结果分别计入提示。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "fields": [
+        {
+          "name": "selectedPersons",
+          "label": "已选人员",
+          "type": "集合",
+          "required": true,
+          "description": "本次批量开通涉及的人员清单，含姓名、工号、所属部门与关联门禁设备数。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "validMode",
+          "label": "有效期",
+          "type": "枚举",
+          "required": true,
+          "description": "统一应用的有效期口径，可取永久或指定起止日期，默认永久。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "dates",
+          "label": "起止日期",
+          "type": "日期范围",
+          "required": false,
+          "description": "有效期为指定起止日期时的开始与结束日期，该口径下必填。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "weekdays",
+          "label": "开放周期",
+          "type": "集合",
+          "required": true,
+          "description": "统一应用的允许通行星期集合，至少选择一天。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "slots",
+          "label": "开放时段",
+          "type": "集合",
+          "required": true,
+          "description": "统一应用的每日通行时段，可设置多段，至少一段。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "rules": [
+        "通行时间校验规则与单人开通一致：指定起止日期需完整、开放周期至少一天、时段一至三段且结束时间晚于开始时间。",
+        "批量开通只对未开通人员生效，已开通人员不在此范围。",
+        "每个人按其自身设备清单独立判断是否需要审核，需审核的人员各自生成一条审核单。",
+        "提交成功后关闭弹窗、清空已勾选人员，并提示本批开通人数；若存在需审核的门禁点位，补充提示点位数量与已提交审核。",
+        "取消时不做任何变更，已勾选人员保持勾选。"
+      ],
+      "ruleImages": [],
+      "interactions": [
+        {
+          "trigger": "勾选人员后点击批量开通",
+          "action": "打开批量开通",
+          "description": "展示已选人员及其关联设备数，并带入默认通行时间。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "点击确认开通",
+          "action": "批量开通权限",
+          "description": "校验通行时间后为全部已选人员开通，需审核的部分提交审核并汇总提示。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "点击取消",
+          "action": "放弃本次批量开通",
+          "description": "关闭弹窗，不做任何变更。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "source": "ai",
+      "status": "generated"
+    }
+  ]
+}

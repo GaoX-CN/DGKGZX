@@ -1,0 +1,488 @@
+{
+  "pageName": "AccessGrantConfig",
+  "pageId": "AccessGrantConfig",
+  "version": "1.0.0",
+  "lastUpdated": "2026-11-26T08:50:00.000Z",
+  "intent": {
+    "type": "manage",
+    "summary": "维护「授权对象 × 门禁组」的门禁授权配置，把人员、部门或人员组与门禁组建立授权关系，作为后续按人员开通通行权限的依据。"
+  },
+  "overview": "门禁授权配置用于回答「谁应当拥有哪些门禁的通行资格」。园区通行管理员以授权对象（人员、部门、人员组）和门禁组两个维度建立配置：一条配置即一个授权对象与若干门禁组的绑定关系，门禁组展开后得到一组门禁设备。配置本身不承载审核与下发状态，配置建立后由「通行权限开通」页按人员展开为人员设备清单并执行开通，命中审核规则的设备进入「门禁授权审核」，最终结果在「权限下发记录」中留痕。配置支持查询、新增、编辑与删除；删除即移除该授权来源，按人员逐人重算权限，涉及已开通人员时需先关闭其权限才能删除。",
+  "modules": [
+    {
+      "id": "agc-search",
+      "title": "授权配置查询",
+      "purpose": "帮助管理员按授权对象、部门与园区快速定位已有授权配置。",
+      "summary": "支持按授权类型、授权对象关键词、部门与授权园区组合筛选，并支持清空全部条件。",
+      "requirements": [
+        {
+          "title": "多条件筛选授权配置",
+          "priority": "P0",
+          "details": "支持按授权类型、授权对象、部门、授权园区组合查询，任一条件可单独使用，结果需同时满足所有已填条件。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "title": "按授权对象关键词检索",
+          "priority": "P0",
+          "details": "可按姓名、工号、部门名称或人员组名称检索授权对象，一处输入覆盖三种授权类型。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "title": "按部门定位配置",
+          "priority": "P1",
+          "details": "选择机构或部门后，可查出以该部门授权对象建立的配置，以及所属人员落在该部门的人员配置。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "fields": [
+        {
+          "name": "grantType",
+          "label": "授权类型",
+          "type": "枚举",
+          "required": false,
+          "description": "配置的授权方式，取值包含人员、部门、人员组。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "keyword",
+          "label": "授权对象",
+          "type": "文本",
+          "required": false,
+          "description": "授权对象的名称或工号关键词，用于模糊匹配。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "dept",
+          "label": "部门",
+          "type": "枚举",
+          "required": false,
+          "description": "具体机构下的部门，按所属机构分组提供选择，可输入关键字快速定位。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "park",
+          "label": "授权园区",
+          "type": "枚举",
+          "required": false,
+          "description": "配置所属园区，当前为东莞空港中心。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "rules": [
+        "授权类型、授权对象、部门、授权园区之间为「同时满足」关系。",
+        "授权对象关键词对人员配置匹配姓名与工号，对部门配置匹配机构与部门名称，对人员组配置匹配组名称。",
+        "部门条件同时作用于两类配置：以该部门（或该部门所属机构）为授权对象的部门配置，以及人员所属机构与部门命中该条件的人员配置。",
+        "部门选项按所属机构分组展示，支持按名称检索。",
+        "执行查询或重置后，列表回到第一页。",
+        "未填写任何条件时展示全部授权配置。"
+      ],
+      "ruleImages": [],
+      "interactions": [
+        {
+          "trigger": "点击查询",
+          "action": "筛选授权配置",
+          "description": "按当前填写的条件展示匹配的配置，并提示本次查询到的配置条数。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "点击重置",
+          "action": "清空筛选条件",
+          "description": "清空全部筛选条件，恢复展示所有授权配置并回到第一页。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "source": "ai",
+      "status": "generated"
+    },
+    {
+      "id": "agc-actions",
+      "title": "配置操作入口",
+      "purpose": "提供新增授权配置的入口，并提示配置完成后必须执行的开通动作。",
+      "summary": "操作栏提供新增授权配置，并以提示条说明配置完成后还需为人员开通通行权限，可直接跳转至开通页面。",
+      "requirements": [
+        {
+          "title": "新增授权配置",
+          "priority": "P0",
+          "details": "提供新增入口，进入后选择授权类型、授权对象与门禁组，保存后即成为该对象的授权来源。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "title": "提示后续开通动作",
+          "priority": "P1",
+          "details": "在配置页内提示「授权配置完成后，还需为人员开通通行权限」，避免只建配置而遗漏开通。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "title": "跳转至通行权限开通",
+          "priority": "P1",
+          "details": "提供跳转入口，直接进入通行权限开通页继续处理人员权限。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "fields": [],
+      "rules": [
+        "配置与开通是两步动作：本页只建立授权关系，人员实际通行权限需在通行权限开通页执行开通后才生效。",
+        "提示条常驻展示，不随查询条件变化。"
+      ],
+      "ruleImages": [],
+      "interactions": [
+        {
+          "trigger": "点击新增授权配置",
+          "action": "打开新增配置",
+          "description": "打开空白配置，授权类型默认为人员，授权园区默认为当前园区。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "点击去开通通行权限",
+          "action": "跳转至通行权限开通",
+          "description": "跳转到通行权限开通页，按人员继续开通通行权限。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "source": "ai",
+      "status": "generated"
+    },
+    {
+      "id": "agc-table",
+      "title": "授权配置列表",
+      "purpose": "完整呈现每条配置的授权对象、门禁组与变更信息，并支持编辑与删除。",
+      "summary": "展示授权类型、授权对象、部门、授权园区、门禁组、操作人、操作人部门与更新时间，提供编辑、删除与分页。",
+      "requirements": [
+        {
+          "title": "查看授权配置及门禁组",
+          "priority": "P0",
+          "details": "列表需呈现授权类型、授权对象、所属部门、授权园区、门禁组以及最近一次变更的操作人、操作人部门与时间。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "title": "编辑授权配置",
+          "priority": "P0",
+          "details": "支持修改配置的授权园区、通行区域与门禁组；授权类型与授权对象建立后不可修改。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "title": "删除授权配置",
+          "priority": "P0",
+          "details": "支持删除配置，删除即移除该授权来源并触发按人员逐人重算；涉及已开通人员时不允许删除。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "title": "分页浏览",
+          "priority": "P1",
+          "details": "配置较多时按页展示，可调整每页条数。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "fields": [
+        {
+          "name": "grantType",
+          "label": "授权类型",
+          "type": "枚举",
+          "required": true,
+          "description": "该配置的授权方式，人员、部门或人员组，以不同颜色标识区分。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "targetText",
+          "label": "授权对象",
+          "type": "文本",
+          "required": true,
+          "description": "人员展示为姓名（工号），部门展示为机构 / 部门，人员组展示组名称。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "deptText",
+          "label": "部门",
+          "type": "文本",
+          "required": true,
+          "description": "人员配置展示该人员所属机构 / 部门 / 班组；部门与人员组配置不适用，展示「—」。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "park",
+          "label": "授权园区",
+          "type": "文本",
+          "required": true,
+          "description": "该配置所属园区。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "groupNames",
+          "label": "门禁组",
+          "type": "集合",
+          "required": true,
+          "description": "该配置授予的门禁组集合，列表中展示前两个门禁组名称，其余以数量收起。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "operator",
+          "label": "操作人",
+          "type": "文本",
+          "required": true,
+          "description": "最近一次新增或修改该配置的操作人。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "operatorDept",
+          "label": "操作人部门",
+          "type": "文本",
+          "required": true,
+          "description": "操作人所属机构与部门，用于追溯配置由哪一方维护。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "updatedAt",
+          "label": "更新时间",
+          "type": "时间",
+          "required": true,
+          "description": "该配置最近一次变更的时间。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "rules": [
+        "新增的配置排在列表首位，编辑不改变该配置在列表中的位置。",
+        "门禁组默认展示前两个名称，超出部分以数量收起，悬停后可查看该配置下的全部门禁组名称。",
+        "授权对象、部门、门禁组等内容超出一行时以省略号呈现，悬停后可查看完整内容。",
+        "部门与人员组配置的「部门」列展示「—」；人员配置展示其所属机构 / 部门 / 班组。",
+        "删除前需校验该配置涉及的人员是否已开通通行权限：存在已开通人员时不允许删除，并列出这些人员的姓名、工号与部门，提示先到通行权限开通页关闭权限。",
+        "无已开通人员时，删除需二次确认，并提示删除后该配置不再提供权限、系统将按人员逐人重算，人员若无其他来源则对应设备权限被收回。",
+        "删除成功后列表与分页同步刷新，当前页无数据时回退一页。",
+        "新增、编辑与删除成功后，操作人、操作人部门与更新时间记录为当前操作人及操作时间。",
+        "序号按当前页顺序连续编号。",
+        "列表每页可选 10、20、50 条，默认每页 10 条。"
+      ],
+      "ruleImages": [],
+      "interactions": [
+        {
+          "trigger": "点击编辑",
+          "action": "修改授权配置",
+          "description": "载入该配置的授权类型、授权对象、园区、通行区域与门禁组，可调整园区、通行区域与门禁组。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "点击删除",
+          "action": "删除授权配置",
+          "description": "先校验是否涉及已开通人员：涉及则拦截并列出人员；不涉及则二次确认后删除，并按人员重算权限。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "切换页码或每页条数",
+          "action": "翻页浏览",
+          "description": "按当前筛选条件展示对应页的配置。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "source": "ai",
+      "status": "generated"
+    },
+    {
+      "id": "agc-form",
+      "title": "新增/编辑授权配置",
+      "purpose": "建立或调整一个授权对象与若干门禁组的授权关系。",
+      "summary": "选择授权类型与授权对象（人员可按机构树多选、部门可选机构或部门、人员组单选），设置授权园区、通行区域与门禁组后保存。",
+      "requirements": [
+        {
+          "title": "按人员授权",
+          "priority": "P0",
+          "details": "通过人员选择能力勾选一个或多个人员，一次保存可为每个人员各生成一条配置。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "title": "按部门授权",
+          "priority": "P0",
+          "details": "按机构层级逐级选择，可选择机构整体或具体部门；选择机构覆盖该机构下全部人员，选择部门覆盖该部门下全部人员。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "title": "按人员组授权",
+          "priority": "P0",
+          "details": "选择一个已有人员组作为授权对象，组内成员随组维护自动变化。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "title": "选择门禁组",
+          "priority": "P0",
+          "details": "多选若干门禁组，每个门禁组带出组内门禁设备，构成该对象的授予范围。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "title": "设置授权园区与通行区域",
+          "priority": "P1",
+          "details": "选择配置所属园区，并可标注通行区域以便区分主地块与码头。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "title": "防止重复配置",
+          "priority": "P0",
+          "details": "同一机构内同一授权对象只允许存在一条配置，重复新增需拦截并引导编辑原配置。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "fields": [
+        {
+          "name": "grantType",
+          "label": "授权类型",
+          "type": "枚举",
+          "required": true,
+          "description": "授权方式，可取人员、部门、人员组，默认人员；配置建立后不可修改。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "targetKeys",
+          "label": "授权对象",
+          "type": "集合",
+          "required": true,
+          "description": "人员口径下的授权人员集合，可多选，至少选择一个；配置建立后不可修改。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "targetKey",
+          "label": "授权对象",
+          "type": "枚举",
+          "required": true,
+          "description": "部门或人员组口径下的授权对象：部门为机构或机构 / 部门，人员组为组名称；配置建立后不可修改。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "park",
+          "label": "授权园区",
+          "type": "枚举",
+          "required": false,
+          "description": "配置所属园区，默认当前园区。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "area",
+          "label": "通行区域",
+          "type": "枚举",
+          "required": false,
+          "description": "选填，标注配置对应的通行区域，取值包含主地块、码头。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "groupIds",
+          "label": "门禁组",
+          "type": "集合",
+          "required": true,
+          "description": "授予该对象的门禁组集合，可多选，至少选择一个。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "rules": [
+        "授权类型、授权对象与门禁组为必填；人员口径至少选择一个人员，部门口径需选到机构或部门，人员组口径需选择一个人员组。",
+        "授权类型与授权对象在编辑时不可修改，仅可调整授权园区、通行区域与门禁组；如需变更对象需另行新增配置。",
+        "新增人员口径时支持多选，保存后每个人员各生成一条配置，配置条数与所选人数一致。",
+        "部门口径可选择机构或部门两级：选择机构时覆盖该机构下全部人员，选择部门时覆盖该部门下全部人员（含班组人员）。",
+        "人员组口径下拉中展示组名称；新增时已被其他配置占用的组不可选择。",
+        "同一授权类型下，同一授权对象只允许一条配置；保存时若命中已有配置，拦截并提示编辑原配置、不要重复新增。",
+        "人员选择时已被其他配置占用的置灰不可勾选，勾选支持跨部门累计，切换部门或翻页不清空已勾选人员。",
+        "人员选择支持按姓名、工号筛选，可按机构、部门、班组逐级定位人员。",
+        "门禁组选项展示组名称与组内门禁点位数，便于判断授予范围。",
+        "保存成功后配置生效：未开通人员仅更新其人员设备清单；已开通的受影响人员撤销未完成的审核单，按最新设备范围重新判断并更新其当前获准设备。",
+        "未保存直接关闭时不做任何变更。"
+      ],
+      "ruleImages": [],
+      "interactions": [
+        {
+          "trigger": "点击新增授权配置",
+          "action": "打开新增配置",
+          "description": "打开空白配置，授权类型默认为人员，授权园区默认为当前园区，门禁组为空。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "点击编辑",
+          "action": "载入已有配置",
+          "description": "回显授权类型、授权对象、园区、通行区域与门禁组，并锁定授权类型与授权对象。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "切换授权类型",
+          "action": "清空已选授权对象",
+          "description": "切换为其他授权类型时清空已选的人员、部门或人员组，避免口径混用。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "点击选择人员",
+          "action": "打开人员选择",
+          "description": "按机构层级定位人员并多选，已占用人员不可选，确认后回填已选人员清单。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "在已选人员清单中点击移除",
+          "action": "移除该人员",
+          "description": "仅新增时可移除，从本次待生成的配置中剔除该人员。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "选择部门或人员组",
+          "action": "设定授权对象",
+          "description": "部门按机构逐级选择，人员组按下拉选择，已占用对象不可选。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "点击保存",
+          "action": "保存授权配置",
+          "description": "校验授权对象与门禁组，拦截重复配置，通过后写入配置并刷新列表、回到第一页。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "点击取消",
+          "action": "放弃本次编辑",
+          "description": "关闭当前配置，不做任何变更。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "source": "ai",
+      "status": "generated"
+    }
+  ]
+}
