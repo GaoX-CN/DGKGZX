@@ -18,6 +18,12 @@ vite.config.ts.timestamp-*.mjs
 # Wrangler 本地临时目录
 .wrangler
 
+# draw.io 编辑器自动生成的备份与临时文件
+*.drawio.bkp
+*.drawio.dtmp
+.$*.drawio.bkp
+.$*.drawio.dtmp
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
