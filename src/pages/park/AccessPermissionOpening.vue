@@ -226,87 +226,99 @@
           </el-tag>
         </div>
 
-        <el-descriptions :column="2" border size="small">
-          <el-descriptions-item label="所属机构">{{ currentRow.orgPath }}</el-descriptions-item>
-          <el-descriptions-item label="最近更新">
-            {{ currentRow.updatedAt || '—' }}
-          </el-descriptions-item>
-          <el-descriptions-item label="操作人">{{ currentRow.operator || '—' }}</el-descriptions-item>
-          <el-descriptions-item label="开通时间">{{ currentRow.openedAt || '—' }}</el-descriptions-item>
-          <el-descriptions-item label="有效期">{{ currentRow.validText }}</el-descriptions-item>
-          <el-descriptions-item label="开放周期">{{ currentRow.weekdayText }}</el-descriptions-item>
-          <el-descriptions-item label="开放时段" :span="2">{{ currentRow.timeText }}</el-descriptions-item>
-        </el-descriptions>
+        <el-tabs v-model="detailTab" class="pap-detail-tabs">
+          <!-- 权限详情：人员通行时间与逐台设备的审核、通行结果 -->
+          <el-tab-pane label="权限详情" name="detail">
+            <el-descriptions :column="2" border size="small">
+              <el-descriptions-item label="所属机构">{{ currentRow.orgPath }}</el-descriptions-item>
+              <el-descriptions-item label="最近更新">
+                {{ currentRow.updatedAt || '—' }}
+              </el-descriptions-item>
+              <el-descriptions-item label="操作人">{{ currentRow.operator || '—' }}</el-descriptions-item>
+              <el-descriptions-item label="开通时间">{{ currentRow.openedAt || '—' }}</el-descriptions-item>
+              <el-descriptions-item label="有效期">{{ currentRow.validText }}</el-descriptions-item>
+              <el-descriptions-item label="开放周期">{{ currentRow.weekdayText }}</el-descriptions-item>
+              <el-descriptions-item label="开放时段" :span="2">{{ currentRow.timeText }}</el-descriptions-item>
+            </el-descriptions>
 
-        <div class="pap-summary">
-          <template v-if="drawerMode === 'open'">
-            <span v-if="currentRow.reviewRequiredCount" class="pap-summary__item pap-summary__item--review">
-              需审核 {{ currentRow.reviewRequiredCount }} 台
-            </span>
-            <span class="pap-summary__item pap-summary__item--free">
-              无需审核 {{ currentRow.totalCount - currentRow.reviewRequiredCount }} 台
-            </span>
-          </template>
-          <template v-else>
-            <span v-if="currentRow.pendingCount" class="pap-summary__item pap-summary__item--pending">
-              审核中 {{ currentRow.pendingCount }} 台
-            </span>
-            <span v-if="currentRow.rejectedCount" class="pap-summary__item pap-summary__item--reject">
-              已驳回 {{ currentRow.rejectedCount }} 台
-            </span>
-          </template>
-        </div>
+            <div class="pap-summary">
+              <template v-if="drawerMode === 'open'">
+                <span v-if="currentRow.reviewRequiredCount" class="pap-summary__item pap-summary__item--review">
+                  需审核 {{ currentRow.reviewRequiredCount }} 台
+                </span>
+                <span class="pap-summary__item pap-summary__item--free">
+                  无需审核 {{ currentRow.totalCount - currentRow.reviewRequiredCount }} 台
+                </span>
+              </template>
+              <template v-else>
+                <span v-if="currentRow.pendingCount" class="pap-summary__item pap-summary__item--pending">
+                  审核中 {{ currentRow.pendingCount }} 台
+                </span>
+                <span v-if="currentRow.rejectedCount" class="pap-summary__item pap-summary__item--reject">
+                  已驳回 {{ currentRow.rejectedCount }} 台
+                </span>
+              </template>
+            </div>
 
-        <el-table
-          :data="currentRow.gates"
-          border
-          stripe
-          size="small"
-          row-key="gateId"
-        >
-          <el-table-column type="expand">
-            <template #default="{ row }">
-              <div class="pap-src">
-                <div class="pap-src__title">该设备的授权来源</div>
-                <el-table :data="row.sources" border size="small">
-                  <el-table-column label="来源类型" width="86" align="center">
-                    <template #default="{ row: source }">
-                      <el-tag size="small" effect="plain" :type="sourceTagType(source.kind)">
-                        {{ sourceLabel(source.kind) }}
-                      </el-tag>
-                    </template>
-                  </el-table-column>
-                  <el-table-column label="来源对象" min-width="180" show-overflow-tooltip>
-                    <template #default="{ row: source }">{{ source.target }}</template>
-                  </el-table-column>
-                  <el-table-column label="门禁组" width="130" show-overflow-tooltip>
-                    <template #default="{ row: source }">{{ source.groupName }}</template>
-                  </el-table-column>
-                </el-table>
-              </div>
-            </template>
-          </el-table-column>
-          <el-table-column label="门禁设备" min-width="230" show-overflow-tooltip>
-            <template #default="{ row }">{{ row.gateName }}</template>
-          </el-table-column>
-          <el-table-column label="门禁位置" min-width="170" show-overflow-tooltip>
-            <template #default="{ row }">{{ row.gatePos }}</template>
-          </el-table-column>
-          <el-table-column label="审核状态" width="104" align="center">
-            <template #default="{ row }">
-              <el-tag size="small" effect="plain" :type="gateReviewTagType(row.review)">
-                {{ gateReviewLabel(row.review) }}
-              </el-tag>
-            </template>
-          </el-table-column>
-          <el-table-column label="当前状态" width="104" align="center">
-            <template #default="{ row }">
-              <el-tag size="small" effect="plain" :type="row.passable ? 'success' : 'info'">
-                {{ row.passable ? '可通行' : '不可通行' }}
-              </el-tag>
-            </template>
-          </el-table-column>
-        </el-table>
+            <el-table
+              :data="currentRow.gates"
+              border
+              stripe
+              size="small"
+              row-key="gateId"
+            >
+              <el-table-column type="expand">
+                <template #default="{ row }">
+                  <div class="pap-src">
+                    <div class="pap-src__title">该设备的授权来源</div>
+                    <el-table :data="row.sources" border size="small">
+                      <el-table-column label="来源类型" width="86" align="center">
+                        <template #default="{ row: source }">
+                          <el-tag size="small" effect="plain" :type="sourceTagType(source.kind)">
+                            {{ sourceLabel(source.kind) }}
+                          </el-tag>
+                        </template>
+                      </el-table-column>
+                      <el-table-column label="来源对象" min-width="180" show-overflow-tooltip>
+                        <template #default="{ row: source }">{{ source.target }}</template>
+                      </el-table-column>
+                      <el-table-column label="门禁组" width="130" show-overflow-tooltip>
+                        <template #default="{ row: source }">{{ source.groupName }}</template>
+                      </el-table-column>
+                    </el-table>
+                  </div>
+                </template>
+              </el-table-column>
+              <el-table-column label="门禁设备" min-width="230" show-overflow-tooltip>
+                <template #default="{ row }">{{ row.gateName }}</template>
+              </el-table-column>
+              <el-table-column label="门禁位置" min-width="170" show-overflow-tooltip>
+                <template #default="{ row }">{{ row.gatePos }}</template>
+              </el-table-column>
+              <el-table-column label="审核状态" width="104" align="center">
+                <template #default="{ row }">
+                  <el-tag size="small" effect="plain" :type="gateReviewTagType(row.review)">
+                    {{ gateReviewLabel(row.review) }}
+                  </el-tag>
+                </template>
+              </el-table-column>
+              <el-table-column label="当前状态" width="104" align="center">
+                <template #default="{ row }">
+                  <el-tag size="small" effect="plain" :type="row.passable ? 'success' : 'info'">
+                    {{ row.passable ? '可通行' : '不可通行' }}
+                  </el-tag>
+                </template>
+              </el-table-column>
+            </el-table>
+          </el-tab-pane>
+
+          <!-- 审核详情：以示意图占位，实际开发时嵌入审核引擎的审批单据详情页 -->
+          <el-tab-pane label="审核详情" name="audit">
+            <div class="pap-audit">
+              <img class="pap-audit__img" src="/engine/plan-audit.png" alt="审核详情" />
+            </div>
+          </el-tab-pane>
+        </el-tabs>
 
         <div v-if="drawerMode === 'open'" class="pap-open">
           <div class="pap-open__title">开通信息</div>
@@ -1000,6 +1012,10 @@ const drawerVisible = ref(false)
 const drawerMode = ref<DrawerMode>('detail')
 const currentRow = ref<PermissionRow | null>(null)
 
+/** 详情抽屉页签：权限详情 / 审核详情 */
+type DetailTab = 'detail' | 'audit'
+const detailTab = ref<DetailTab>('detail')
+
 /** 开放时段最多 3 段 */
 const MAX_SLOTS = 3
 
@@ -1036,6 +1052,7 @@ function removeSlot(target: AccessForm, index: number) {
 function openDrawer(row: PermissionRow, mode: DrawerMode) {
   currentRow.value = row
   drawerMode.value = mode
+  detailTab.value = 'detail'
   if (mode === 'open') resetForm(singleForm)
   drawerVisible.value = true
 }
@@ -1453,6 +1470,24 @@ onMounted(() => {
     font-size: 13px;
     font-weight: 600;
     color: #303133;
+  }
+}
+
+/* 详情抽屉页签：与报修管理详情一致的页签式布局 */
+.pap-detail-tabs :deep(.el-tabs__header) {
+  margin-bottom: 12px;
+}
+
+.pap-audit {
+  border: 1px solid #e4e7ed;
+  border-radius: 4px;
+  overflow: hidden;
+  background: #fff;
+
+  &__img {
+    display: block;
+    width: 100%;
+    height: auto;
   }
 }
 
