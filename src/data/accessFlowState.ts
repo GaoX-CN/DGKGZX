@@ -12,6 +12,11 @@
  *     · 命中且无有效结论：该设备暂缓下发，按人员生成一条审核单（单据只含命中的设备）
  *   → 审核通过：删全部重发完整并集；驳回：本次不执行，已下发的部分保留
  *   → 关闭权限：权限归零，已审结论随之失效，未完成审核单自动终止
+ *
+ * 人工补偿动作（通行权限开通页）：
+ *   → 重试：已开通人员按当前通行时间与最新设备范围再跑一次下发，用于程序判断／下发出错时
+ *     手工补齐；不改通行时间、不重复生成审核单，审核中与已驳回的设备仍不下发
+ *   → 重发审核：已驳回且仍命中启用中审核规则的设备重新提交审核，原驳回单据保留为历史
  */
 
 import { reactive, ref } from 'vue'
@@ -561,8 +566,8 @@ export interface DispatchGateItem {
   note: string
 }
 
-/** 一次下发动作：开通、审核通过后重发、关闭收权 */
-export type DispatchTrigger = 'open' | 'review' | 'close'
+/** 一次下发动作：开通、审核通过后重发、关闭收权、人工重试 */
+export type DispatchTrigger = 'open' | 'review' | 'close' | 'retry'
 
 export interface DispatchRecord {
   id: number
@@ -832,6 +837,108 @@ export function closeAccessFor(personKey: string, operator: string): number {
 
   pushDispatch(personKey, deviceIds, state.access, 'close', at, 'removed')
   return deviceIds.length
+}
+
+/* ---------------- 动作：人工重试与重发审核 ---------------- */
+export interface RetryResult {
+  ok: boolean
+  /** 本次重新下发的门禁点位数量 */
+  dispatchedGates: number
+  /** 因审核中或已驳回而跳过、本次不下发的门禁点位数量 */
+  skippedGates: number
+  /** ok 为 false 时说明不可执行的原因 */
+  reason: string
+}
+
+/**
+ * 重试：对已开通人员按「当前通行时间 + 最新设备范围」再执行一次下发。
+ * 用于程序判断或下发环节出错时的手工补偿：不改变通行时间、不重复生成审核单，
+ * 审核中与已驳回的设备仍不下发，只补齐当前应当可通行的设备。
+ */
+export function retryAccessFor(personKey: string, operator: string): RetryResult {
+  const state = personAccess.get(personKey)
+  if (!state) {
+    return { ok: false, dispatchedGates: 0, skippedGates: 0, reason: '该人员尚未开通通行权限，无法重试' }
+  }
+  const deviceIds = deviceIdsOf(personKey)
+  if (!deviceIds.length) {
+    return { ok: false, dispatchedGates: 0, skippedGates: 0, reason: '该人员已无关联门禁点位，无法重试' }
+  }
+
+  const dispatchGates = deviceIds.filter(gateId => {
+    const outcome = outcomeOf(personKey, gateId)
+    return outcome.review === 'none' || outcome.review === 'approved'
+  })
+  if (!dispatchGates.length) {
+    return {
+      ok: false,
+      dispatchedGates: 0,
+      skippedGates: deviceIds.length,
+      reason: '该人员名下设备均在审核中或已驳回，没有可下发的门禁点位',
+    }
+  }
+
+  const at = nowText()
+  pushDispatch(personKey, dispatchGates, state.access, 'retry', at)
+  state.updatedAt = at
+  return {
+    ok: true,
+    dispatchedGates: dispatchGates.length,
+    skippedGates: deviceIds.length - dispatchGates.length,
+    reason: '',
+  }
+}
+
+export interface ResubmitReviewResult {
+  ok: boolean
+  /** 新生成的审核单编号，0 表示未生成 */
+  orderId: number
+  /** 本次重新送审的门禁点位数量 */
+  gateCount: number
+  /** ok 为 false 时说明不可执行的原因 */
+  reason: string
+}
+
+/**
+ * 重发审核：把该人员「已驳回且仍命中启用中审核规则」的设备重新提交审核。
+ * 原驳回单据保留为历史结论，新单据只含重新送审的设备，审核通过后按当时获准设备重发。
+ */
+export function resubmitReviewFor(personKey: string, operator: string): ResubmitReviewResult {
+  const state = personAccess.get(personKey)
+  if (!state) {
+    return { ok: false, orderId: 0, gateCount: 0, reason: '该人员尚未开通通行权限，无法重发审核' }
+  }
+
+  const gateIds = deviceIdsOf(personKey).filter(gateId => {
+    const outcome = outcomeOf(personKey, gateId)
+    if (outcome.review !== 'rejected') return false
+    // 规则已停用或不再覆盖该人员时，设备已无需审核，重发审核没有意义
+    return gateNeedsReview(personKey, gateId)
+  })
+  if (!gateIds.length) {
+    const hasRejected = deviceIdsOf(personKey).some(gateId => outcomeOf(personKey, gateId).review === 'rejected')
+    return {
+      ok: false,
+      orderId: 0,
+      gateCount: 0,
+      reason: hasRejected
+        ? '已驳回的设备当前不再命中启用中的审核规则，无需重发审核'
+        : '该人员名下没有已驳回的设备，无法重发审核',
+    }
+  }
+
+  const at = nowText()
+  gateIds.forEach(gateId => {
+    setOutcome(personKey, gateId, { review: 'pending', rejectReason: '', orderId: 0 })
+  })
+  const order = createOrder(personKey, gateIds, state.access, operator, at)
+  gateIds.forEach(gateId => {
+    const outcome = outcomeOf(personKey, gateId)
+    setOutcome(personKey, gateId, { ...outcome, orderId: order.id })
+  })
+  state.updatedAt = at
+
+  return { ok: true, orderId: order.id, gateCount: gateIds.length, reason: '' }
 }
 
 /* ---------------- 动作：配置变更后补算 ---------------- */

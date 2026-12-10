@@ -147,7 +147,7 @@
               <span v-else class="pap-empty">—</span>
             </template>
           </el-table-column>
-          <el-table-column label="操作" width="176" fixed="right" align="center">
+          <el-table-column label="操作" width="210" fixed="right" align="center" class-name="pap-op-cell">
             <template #default="{ row }">
               <el-button link type="primary" size="small" @click="openDrawer(row, 'detail')">详情</el-button>
               <el-button
@@ -159,15 +159,28 @@
               >
                 开通
               </el-button>
-              <el-button
-                v-else
-                link
-                type="danger"
-                size="small"
-                @click="closeAccess(row)"
-              >
-                关闭权限
-              </el-button>
+              <template v-else>
+                <el-button
+                  v-if="row.reviewStatus === 'rejected'"
+                  link
+                  type="warning"
+                  size="small"
+                  :loading="resubmittingKey === row.personKey"
+                  @click="resubmitReview(row)"
+                >
+                  重发审核
+                </el-button>
+                <el-button
+                  link
+                  type="primary"
+                  size="small"
+                  :loading="retryingKey === row.personKey"
+                  @click="retryAccess(row)"
+                >
+                  重试
+                </el-button>
+                <el-button link type="danger" size="small" @click="closeAccess(row)">关闭权限</el-button>
+              </template>
             </template>
           </el-table-column>
           <template #empty>
@@ -226,12 +239,22 @@
         </el-descriptions>
 
         <div class="pap-summary">
-          <span v-if="currentRow.pendingCount" class="pap-summary__item pap-summary__item--pending">
-            审核中 {{ currentRow.pendingCount }} 台
-          </span>
-          <span v-if="currentRow.rejectedCount" class="pap-summary__item pap-summary__item--reject">
-            已驳回 {{ currentRow.rejectedCount }} 台
-          </span>
+          <template v-if="drawerMode === 'open'">
+            <span v-if="currentRow.reviewRequiredCount" class="pap-summary__item pap-summary__item--review">
+              需审核 {{ currentRow.reviewRequiredCount }} 台
+            </span>
+            <span class="pap-summary__item pap-summary__item--free">
+              无需审核 {{ currentRow.totalCount - currentRow.reviewRequiredCount }} 台
+            </span>
+          </template>
+          <template v-else>
+            <span v-if="currentRow.pendingCount" class="pap-summary__item pap-summary__item--pending">
+              审核中 {{ currentRow.pendingCount }} 台
+            </span>
+            <span v-if="currentRow.rejectedCount" class="pap-summary__item pap-summary__item--reject">
+              已驳回 {{ currentRow.rejectedCount }} 台
+            </span>
+          </template>
         </div>
 
         <el-table
@@ -271,27 +294,29 @@
           </el-table-column>
           <el-table-column label="审核状态" width="104" align="center">
             <template #default="{ row }">
-              <el-tag size="small" effect="plain" :type="reviewTagType(row.review)">
-                {{ reviewLabel(row.review) }}
+              <el-tag size="small" effect="plain" :type="gateReviewTagType(row.review)">
+                {{ gateReviewLabel(row.review) }}
               </el-tag>
             </template>
           </el-table-column>
-          <el-table-column label="当前状态" min-width="220">
+          <el-table-column label="当前状态" width="104" align="center">
             <template #default="{ row }">
-              <div class="pap-two-line">
-                <el-tag size="small" effect="plain" :type="row.passable ? 'success' : 'info'">
-                  {{ row.passable ? '可通行' : '不可通行' }}
-                </el-tag>
-                <span v-if="gateNote(row)" class="pap-two-line__sub pap-two-line__sub--faint">
-                  {{ gateNote(row) }}
-                </span>
-              </div>
+              <el-tag size="small" effect="plain" :type="row.passable ? 'success' : 'info'">
+                {{ row.passable ? '可通行' : '不可通行' }}
+              </el-tag>
             </template>
           </el-table-column>
         </el-table>
 
         <div v-if="drawerMode === 'open'" class="pap-open">
           <div class="pap-open__title">开通信息</div>
+          <el-alert
+            :title="preOpenConfirmText(currentRow)"
+            :type="currentRow.reviewRequiredCount ? 'warning' : 'success'"
+            :closable="false"
+            show-icon
+            class="pap-open__alert"
+          />
           <el-form label-width="96px">
             <el-form-item label="有效期" required>
               <el-radio-group v-model="singleForm.validMode">
@@ -393,6 +418,14 @@
         <el-table-column label="关联门禁设备" width="120" align="center">
           <template #default="{ row }">{{ row.totalCount }} 台</template>
         </el-table-column>
+        <el-table-column label="需审核 / 无需审核" width="150" align="center">
+          <template #default="{ row }">
+            <span v-if="row.reviewRequiredCount" class="pap-batch-review">
+              <b>{{ row.reviewRequiredCount }}</b> / {{ row.totalCount - row.reviewRequiredCount }} 台
+            </span>
+            <span v-else class="pap-empty">0 / {{ row.totalCount }} 台</span>
+          </template>
+        </el-table-column>
       </el-table>
 
       <el-form label-width="96px" class="pap-batch-form">
@@ -485,16 +518,18 @@ import { deptGroupsByOrg, gateMap, personMap } from '@/data/accessControlData'
 import {
   closeAccessFor,
   deviceIdsOf,
+  gateNeedsReview,
   openAccessFor,
   outcomeOf,
   personAccess,
   personKeysWithDevices,
+  resubmitReviewFor,
+  retryAccessFor,
   sourcesOfGate,
 } from '@/data/accessFlowState'
 import type { AccessSetting, GateReviewState, GrantSource, TimeRange, Weekday } from '@/data/accessFlowState'
 
 /* ---------------- 类型 ---------------- */
-type ReviewState = GateReviewState
 /** 权限状态：按可通行范围表达开通结果 */
 type PermissionStatus = 'full' | 'partial' | 'unopened'
 /** 审核状态：该人员名下设备的审核结论 */
@@ -524,10 +559,15 @@ interface TimeSlot {
   end: string
 }
 
+/** 设备审核状态展示：未开通人员按是否命中审核规则预判，已开通人员按实际审核结论 */
+type GateReviewView = GateReviewState | 'needsReview'
+
 interface GateView {
   gateId: string
-  review: ReviewState
-  rejectReason: string
+  /** 该设备是否命中启用中的审核规则 */
+  needsReview: boolean
+  /** 展示用的审核状态，未开通时为 needsReview 或 none */
+  review: GateReviewView
   sources: GrantSource[]
   gateName: string
   gatePos: string
@@ -546,6 +586,8 @@ interface PermissionRow {
   gates: GateView[]
   totalCount: number
   passableCount: number
+  /** 未开通时用于预告：命中启用中审核规则、开通后需审核的设备数 */
+  reviewRequiredCount: number
   pendingCount: number
   rejectedCount: number
   permissionStatus: PermissionStatus
@@ -603,11 +645,15 @@ function gatePositionText(gateId: string): string {
 function toGateView(personKey: string, gateId: string, opened: boolean): GateView {
   const outcome = outcomeOf(personKey, gateId)
   const gatePoint = gateMap.get(gateId)
+  const needsReview = gateNeedsReview(personKey, gateId)
   const reviewPassed = outcome.review === 'none' || outcome.review === 'approved'
+  // 未开通人员尚无实际审核结论，按是否命中审核规则预判「需审核 / 无需审核」，
+  // 避免开通前全部显示无需审核、确认后却又冒出审核单。
+  const review: GateReviewView = opened ? outcome.review : needsReview ? 'needsReview' : 'none'
   return {
     gateId,
-    review: outcome.review,
-    rejectReason: outcome.rejectReason,
+    needsReview,
+    review,
     sources: sourcesOfGate(personKey, gateId),
     gateName: gatePoint?.name || gateId,
     gatePos: gatePositionText(gateId),
@@ -622,6 +668,7 @@ function toRow(personKey: string): PermissionRow {
   const access = state?.access || null
   const gates = deviceIdsOf(personKey).map(gateId => toGateView(personKey, gateId, opened))
   const passableCount = gates.filter(item => item.passable).length
+  const reviewRequiredCount = gates.filter(item => item.needsReview).length
   const pendingCount = gates.filter(item => item.review === 'pending').length
   const rejectedCount = gates.filter(item => item.review === 'rejected').length
   const approvedCount = gates.filter(item => item.review === 'approved').length
@@ -648,6 +695,7 @@ function toRow(personKey: string): PermissionRow {
     gates,
     totalCount: gates.length,
     passableCount,
+    reviewRequiredCount,
     pendingCount,
     rejectedCount,
     permissionStatus,
@@ -689,6 +737,22 @@ function reviewTagType(status: ReviewStatus): 'success' | 'warning' | 'danger' |
   return 'info'
 }
 
+/** 设备级审核状态文案：未开通人员为「需审核 / 无需审核」，已开通人员为实际结论 */
+function gateReviewLabel(status: GateReviewView): string {
+  if (status === 'needsReview') return '需审核'
+  if (status === 'pending') return '审核中'
+  if (status === 'rejected') return '已驳回'
+  if (status === 'approved') return '已通过'
+  return '无需审核'
+}
+
+function gateReviewTagType(status: GateReviewView): 'success' | 'warning' | 'danger' | 'info' {
+  if (status === 'approved') return 'success'
+  if (status === 'pending' || status === 'needsReview') return 'warning'
+  if (status === 'rejected') return 'danger'
+  return 'info'
+}
+
 function sourceLabel(kind: GrantSource['kind']): string {
   if (kind === 'person') return '个人'
   if (kind === 'department') return '部门'
@@ -699,14 +763,6 @@ function sourceTagType(kind: GrantSource['kind']): 'success' | 'warning' | 'info
   if (kind === 'person') return 'success'
   if (kind === 'department') return 'warning'
   return 'info'
-}
-
-function gateNote(row: GateView): string {
-  if (!row.passable && row.review === 'none') return '尚未开通'
-  if (!row.passable && row.review === 'approved') return '已审核通过，待下发'
-  if (row.review === 'pending') return '等待审核通过后开通'
-  if (row.review === 'rejected') return row.rejectReason || '审核未通过'
-  return ''
 }
 
 /* ---------------- 组织部门树（左侧） ---------------- */
@@ -1018,6 +1074,15 @@ function openResultText(base: string, pendingGates: number): string {
   return pendingGates > 0 ? `${base}，其中 ${pendingGates} 个门禁点位需审核，已提交审核` : base
 }
 
+/** 开通前的二次提示：让用户在确认前就知道哪些门禁要审核、哪些直接生效 */
+function preOpenConfirmText(row: PermissionRow): string {
+  const free = row.totalCount - row.reviewRequiredCount
+  if (!row.reviewRequiredCount) {
+    return `「${row.name}」名下 ${row.totalCount} 个门禁点位均无需审核，确认开通后将直接下发。`
+  }
+  return `「${row.name}」名下共 ${row.totalCount} 个门禁点位：无需审核 ${free} 个，确认开通后直接下发；需审核 ${row.reviewRequiredCount} 个，将暂缓下发并提交审核，审核通过后方可通行。`
+}
+
 /** 关闭权限：仅单人，二次确认后清空该人员通行时间 */
 function closeAccess(row: PermissionRow) {
   ElMessageBox.confirm(`确认关闭「${row.name}」的通行权限？`, '关闭权限', {
@@ -1029,6 +1094,94 @@ function closeAccess(row: PermissionRow) {
       closeAccessFor(row.personKey, OPERATOR)
       applyFilters()
       ElMessage.success(`已关闭 ${row.name} 的通行权限`)
+    })
+    .catch(() => {})
+}
+
+/* ---------------- 重试与重发审核 ---------------- */
+/** 正在重试 / 重发审核的人员，行内按钮以此显示 loading，避免重复点击 */
+const retryingKey = ref('')
+const resubmittingKey = ref('')
+
+/**
+ * 重试：程序判断或下发环节出错时的手工补偿。
+ * 按该人员当前的通行时间与最新设备范围再下发一次，不改动通行时间，也不重复生成审核单。
+ */
+function retryAccess(row: PermissionRow) {
+  if (retryingKey.value) return
+  const blocked = row.totalCount - row.pendingCount - row.rejectedCount
+  // 全部设备都在审核中或已驳回时没有可下发点位，直接提示，不再弹出无意义的确认框
+  if (!blocked) {
+    ElMessage.warning(`「${row.name}」名下设备均在审核中或已驳回，没有可下发的门禁点位`)
+    return
+  }
+
+  ElMessageBox.confirm(
+    row.pendingCount + row.rejectedCount > 0
+      ? `将按当前通行时间，为「${row.name}」重新下发 ${blocked} 个门禁点位；审核中与已驳回的设备（共 ${
+          row.pendingCount + row.rejectedCount
+        } 个）本次仍不下发。确认重试？`
+      : `将按当前通行时间，为「${row.name}」重新下发全部 ${blocked} 个门禁点位。确认重试？`,
+    '重试下发',
+    {
+      type: 'warning',
+      confirmButtonText: '确认重试',
+      cancelButtonText: '取消',
+    }
+  )
+    .then(() => {
+      retryingKey.value = row.personKey
+      window.setTimeout(() => {
+        const result = retryAccessFor(row.personKey, OPERATOR)
+        retryingKey.value = ''
+        applyFilters()
+        if (!result.ok) {
+          ElMessage.warning(result.reason)
+          return
+        }
+        ElMessage.success(
+          result.skippedGates > 0
+            ? `已重新下发 ${result.dispatchedGates} 个门禁点位，另有 ${result.skippedGates} 个设备处于审核中或已驳回，本次跳过`
+            : `已重新下发 ${result.dispatchedGates} 个门禁点位`
+        )
+      }, 400)
+    })
+    .catch(() => {})
+}
+
+/**
+ * 重发审核：仅审核状态为已驳回的人员可用。
+ * 把仍命中启用中审核规则的已驳回设备重新提交，原驳回结论保留为历史。
+ */
+function resubmitReview(row: PermissionRow) {
+  if (resubmittingKey.value) return
+  const rejected = row.gates.filter(gate => gate.review === 'rejected')
+  if (!rejected.length) {
+    ElMessage.warning(`「${row.name}」名下没有已驳回的门禁点位，无法重发审核`)
+    return
+  }
+
+  ElMessageBox.confirm(
+    `将把「${row.name}」已驳回的 ${rejected.length} 个门禁点位重新提交审核，原驳回结论保留为历史记录。确认重发？`,
+    '重发审核',
+    {
+      type: 'warning',
+      confirmButtonText: '确认重发',
+      cancelButtonText: '取消',
+    }
+  )
+    .then(() => {
+      resubmittingKey.value = row.personKey
+      window.setTimeout(() => {
+        const result = resubmitReviewFor(row.personKey, OPERATOR)
+        resubmittingKey.value = ''
+        applyFilters()
+        if (!result.ok) {
+          ElMessage.warning(result.reason)
+          return
+        }
+        ElMessage.success(`已重新提交 ${result.gateCount} 个门禁点位，现进入审核中`)
+      }, 400)
     })
     .catch(() => {})
 }
@@ -1206,21 +1359,6 @@ onMounted(() => {
   padding-top: 14px;
 }
 
-.pap-two-line {
-  display: flex;
-  flex-direction: column;
-  line-height: 18px;
-
-  &__sub {
-    font-size: 12px;
-    color: #909399;
-  }
-
-  &__sub--faint {
-    color: #b1b3b8;
-  }
-}
-
 .pap-passable {
   font-size: 13px;
   color: #606266;
@@ -1285,6 +1423,25 @@ onMounted(() => {
     color: #c45656;
     background: #fef0f0;
   }
+
+  &__item--review {
+    color: #b88230;
+    background: #fdf6ec;
+  }
+
+  &__item--free {
+    color: #529b2e;
+    background: #f0f9eb;
+  }
+}
+
+.pap-batch-review {
+  font-size: 13px;
+  color: #b88230;
+
+  b {
+    font-weight: 600;
+  }
 }
 
 .pap-src {
@@ -1310,6 +1467,10 @@ onMounted(() => {
     font-weight: 600;
     color: #303133;
   }
+
+  &__alert {
+    margin-bottom: 14px;
+  }
 }
 
 .pap-slot-list {
@@ -1331,5 +1492,19 @@ onMounted(() => {
   margin-top: 16px;
   padding-top: 16px;
   border-top: 1px solid #ebeef5;
+}
+
+/* 操作列最多同时出现 详情 / 重发审核 / 重试 / 关闭权限 四个文字按钮，收紧间距避免换行 */
+.pap-page :deep(.pap-op-cell) {
+  padding-right: 4px;
+  padding-left: 4px;
+
+  .el-button {
+    padding: 0;
+  }
+
+  .el-button + .el-button {
+    margin-left: 7px;
+  }
 }
 </style>
