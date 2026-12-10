@@ -125,9 +125,11 @@ export const vehicles = ref<ParkVehicle[]>([
   { id: 16, plate: '粤S7H238', owner: '谢文涛', vehicleType: 'fuel', phone: '13888776655', property: 'unfixed', parkArea: '东莞空港中心', zoneId: null, spotNo: '' },
   { id: 17, plate: '粤B4C916', owner: '杨春梅', vehicleType: 'newEnergy', phone: '13911223344', property: 'fixed', parkArea: '东莞空港中心', zoneId: 2, spotNo: '014' },
   { id: 18, plate: '粤A9K152', owner: '邓志远', vehicleType: 'fuel', phone: '13055667788', property: 'fixed', parkArea: '东莞空港中心', zoneId: 2, spotNo: '015' },
-  /* 同一车位分配给多辆车：地面1#区域 002 由张山、陈国栋共用，地下车库 014 由杨春梅、郑晓东共用 */
+  /* 同一车位分配给多辆车：地面1#区域 001 由李四、张三共用，002 由张山、陈国栋共用，011 由张三、王五共用 */
   { id: 19, plate: '粤S2P703', owner: '陈国栋', vehicleType: 'fuel', phone: '13233322222', property: 'fixed', parkArea: '东莞空港中心', zoneId: 1, spotNo: '002' },
   { id: 20, plate: '粤B6L418', owner: '郑晓东', vehicleType: 'newEnergy', phone: '13509872345', property: 'fixed', parkArea: '东莞空港中心', zoneId: 2, spotNo: '014' },
+  { id: 21, plate: '川A14521', owner: '张三', vehicleType: 'fuel', phone: '13111112222', property: 'fixed', parkArea: '东莞空港中心', zoneId: 1, spotNo: '011' },
+  { id: 22, plate: '粤B3H690', owner: '李四', vehicleType: 'newEnergy', phone: '13333333333', property: 'fixed', parkArea: '东莞空港中心', zoneId: 1, spotNo: '001' },
 ])
 
 /* ---------------- 在场车辆 ---------------- */
@@ -193,10 +195,15 @@ export function zoneById(zoneId: number | null): ParkZone | undefined {
   return zones.value.find(zone => zone.id === zoneId)
 }
 
-/** 车位已分配的全部车牌，未分配返回空数组 */
-export function vehiclesAtSpot(zoneId: number, spotNo: string): string[] {
+/** 车位已分配的全部车牌，未分配返回空数组；exceptVehicleId 用于编辑时排除自身 */
+export function vehiclesAtSpot(zoneId: number, spotNo: string, exceptVehicleId?: number): string[] {
   return vehicles.value
-    .filter(vehicle => vehicle.zoneId === zoneId && vehicle.spotNo === spotNo)
+    .filter(
+      vehicle =>
+        vehicle.zoneId === zoneId &&
+        vehicle.spotNo === spotNo &&
+        vehicle.id !== exceptVehicleId,
+    )
     .map(vehicle => vehicle.plate)
 }
 

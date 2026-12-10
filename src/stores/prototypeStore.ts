@@ -457,6 +457,7 @@ const defaultPages: PrototypePage[] = [
               { moduleId: 'vm-form', moduleName: '新增/编辑车辆抽屉', moduleType: 'form', pageId: 'VehicleManage', requirementId: 'vm-form', bounds: { x: 0, y: 0, width: 0, height: 0 }, props: {} },
               { moduleId: 'vm-permission', moduleName: '车辆权限抽屉', moduleType: 'table', pageId: 'VehicleManage', requirementId: 'vm-permission', bounds: { x: 0, y: 0, width: 0, height: 0 }, props: {} },
               { moduleId: 'vm-import', moduleName: '车辆导入弹窗', moduleType: 'form', pageId: 'VehicleManage', requirementId: 'vm-import', bounds: { x: 0, y: 0, width: 0, height: 0 }, props: {} },
+              { moduleId: 'vm-notes', moduleName: '交互说明抽屉（悬浮球唤起）', moduleType: 'form', pageId: 'VehicleManage', requirementId: 'vm-notes', bounds: { x: 0, y: 0, width: 0, height: 0 }, props: {} },
             ],
           },
         ],

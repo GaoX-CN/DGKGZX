@@ -193,6 +193,7 @@
               clearable
               filterable
               style="width: 100%"
+              @change="onFormSpotChange"
             >
               <el-option v-for="spot in formSpotOptions" :key="spot.id" :label="spot.spotNo" :value="spot.spotNo" />
             </el-select>
@@ -251,6 +252,9 @@
         <el-button type="primary" :loading="importing" @click="submitImport">导入</el-button>
       </template>
     </el-dialog>
+
+    <!-- 交互说明悬浮球 -->
+    <InteractionNotes :notes="interactionNotes" />
   </div>
 </template>
 
@@ -258,6 +262,8 @@
 import { ref, reactive, computed } from 'vue'
 import { Search, Refresh, Plus, Upload, Download, Delete, UploadFilled } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules, type UploadFile } from 'element-plus'
+import InteractionNotes from '@/components/common/InteractionNotes.vue'
+import type { InteractionNote } from '@/types/interactionNote'
 import {
   parkNames,
   zones,
@@ -270,6 +276,7 @@ import {
   zonesOfPark,
   zoneById,
   spotsOfZone,
+  vehiclesAtSpot,
   nextVehicleId,
   type VehicleType,
   type SpotProperty,
@@ -284,6 +291,66 @@ interface PermissionRow {
 }
 
 const parkAreas = ['东莞空港中心']
+
+/* ---------------- 交互说明 ---------------- */
+const interactionNotes: InteractionNote[] = [
+  {
+    title: '触发路径',
+    type: 'trigger',
+    trigger: [
+      { action: '车辆管理 · 新增/编辑' },
+      { action: '所属园区', value: '东莞空港中心' },
+      { action: '所属停车场', value: '主地块行政车场' },
+      { action: '停车区域', value: '地面1#区域' },
+      { action: '车位编号', value: '011' },
+    ],
+  },
+  {
+    title: '操作前提',
+    type: 'list',
+    items: [
+      '「车辆属性」需为**固定车位**；选「非固定车位」时「关联车位」整组隐藏，不会触发。',
+      '所选车位上有其他车辆时才会弹出；车位空闲则直接选中，不弹框。',
+    ],
+  },
+  {
+    title: '弹窗样式',
+    type: 'dialog',
+    dialog: {
+      title: '提示',
+      tone: 'warning',
+      text: '车位**001**已分配给**川A12345、川A14521**。是否继续分配？',
+      actions: ['取消', '继续分配'],
+      note: '确认框为居中模态，带警告图标；主按钮文案为「继续分配」，次按钮为「取消」。',
+    },
+  },
+  {
+    title: '两种选择的结果',
+    type: 'branches',
+    branches: [
+      {
+        label: '继续分配',
+        primary: true,
+        desc: '保留该车位选择，可继续填写并提交。保存后该车位下同时存在多辆车，属正常业务，不报错。',
+      },
+      {
+        label: '取消',
+        desc: '清空「车位编号」，抽屉保持在打开状态，其余已填内容不受影响，可重新选择其他车位。',
+      },
+    ],
+  },
+  {
+    title: '规则说明',
+    type: 'list',
+    items: [
+      '一个车位**允许**分配给多辆车，本提示只作告知，**不做拦截**，管理员确认后即可继续。',
+      '提示文案中的车牌，为该车位当前已分配的全部车辆，多个车牌以顿号分隔；无车占用时不提示。',
+      '编辑场景下排除当前车辆自身，不会因「自己已经占用该车位」而误提示。',
+      '点「提交」时对该车位再做一次判断：本次已确认过的不重复弹窗，未经确认的仍会弹出。',
+      '切换停车场、停车区域，或关闭后重新打开抽屉，确认状态重置，再次选中已分配车位会重新提示。',
+    ],
+  },
+]
 
 const permissionMap: Record<string, PermissionRow[]> = {
   粤A78SS8: [{ lotName: '主地块行政车场', startDate: '2026-08-01', endDate: '2026-08-31', remark: '固定车位月租' }],
@@ -453,12 +520,47 @@ function onFormPropertyChange() {
 function onFormLotChange() {
   form.zoneId = ''
   form.spotNo = ''
+  confirmedSpotKey.value = ''
   formRef.value?.clearValidate(['zoneId', 'spotNo'])
 }
 
 function onFormZoneChange() {
   form.spotNo = ''
+  confirmedSpotKey.value = ''
   formRef.value?.clearValidate('spotNo')
+}
+
+/** 选中车位后，若该车位已分配给其他车辆，二次确认是否继续分配 */
+const confirmedSpotKey = ref('')
+
+function spotKeyOf(zoneId: number | '', spotNo: string): string {
+  return typeof zoneId === 'number' && spotNo ? `${zoneId}-${spotNo}` : ''
+}
+
+function confirmSpotReuse(spotNo: string, occupied: string[]): Promise<boolean> {
+  return ElMessageBox.confirm(
+    `车位${spotNo}已分配给${occupied.join('、')}。是否继续分配？`,
+    '提示',
+    { confirmButtonText: '继续分配', cancelButtonText: '取消', type: 'warning' },
+  )
+    .then(() => {
+      confirmedSpotKey.value = spotKeyOf(form.zoneId, spotNo)
+      return true
+    })
+    .catch(() => {
+      confirmedSpotKey.value = ''
+      return false
+    })
+}
+
+function onFormSpotChange(spotNo: string) {
+  confirmedSpotKey.value = ''
+  if (!spotNo || typeof form.zoneId !== 'number') return
+  const occupied = vehiclesAtSpot(form.zoneId, spotNo, editingId.value ?? undefined)
+  if (occupied.length === 0) return
+  confirmSpotReuse(spotNo, occupied).then(accepted => {
+    if (!accepted) form.spotNo = ''
+  })
 }
 
 function validatePhone(_rule: unknown, value: string, callback: (error?: Error) => void) {
@@ -513,6 +615,7 @@ const formRules: FormRules = {
 function openCreate() {
   isEditing.value = false
   editingId.value = null
+  confirmedSpotKey.value = ''
   Object.assign(form, defaultForm())
   formVisible.value = true
   formRef.value?.clearValidate()
@@ -521,6 +624,7 @@ function openCreate() {
 function openEdit(row: ParkVehicle) {
   isEditing.value = true
   editingId.value = row.id
+  confirmedSpotKey.value = ''
   const zone = zoneById(row.zoneId)
   Object.assign(form, {
     plate: row.plate,
@@ -538,11 +642,20 @@ function openEdit(row: ParkVehicle) {
 }
 
 function submitForm() {
-  formRef.value?.validate(valid => {
+  formRef.value?.validate(async valid => {
     if (!valid) return
     if (form.property === 'fixed' && !form.spotNo) {
       ElMessage.warning('固定车位需关联车位编号')
       return
+    }
+    /* 兜底：提交时该车位仍分配给其他车辆且未经本次确认，再问一次 */
+    if (form.property === 'fixed' && typeof form.zoneId === 'number') {
+      const occupied = vehiclesAtSpot(form.zoneId, form.spotNo, editingId.value ?? undefined)
+      const alreadyConfirmed = confirmedSpotKey.value === spotKeyOf(form.zoneId, form.spotNo)
+      if (occupied.length > 0 && !alreadyConfirmed) {
+        const accepted = await confirmSpotReuse(form.spotNo, occupied)
+        if (!accepted) return
+      }
     }
     submitting.value = true
     window.setTimeout(() => {
@@ -565,6 +678,7 @@ function submitForm() {
       }
       submitting.value = false
       formVisible.value = false
+      confirmedSpotKey.value = ''
       ElMessage.success('保存成功')
     }, 300)
   })
