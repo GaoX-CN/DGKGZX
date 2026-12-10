@@ -20,6 +20,21 @@ const router = createRouter({
           component: () => import('@/pages/park/MaintenanceVehicle.vue'),
         },
         {
+          path: '/park/spot-manage',
+          name: 'SpotManage',
+          component: () => import('@/pages/park/SpotManage.vue'),
+        },
+        {
+          path: '/park/vehicle-manage',
+          name: 'VehicleManage',
+          component: () => import('@/pages/park/VehicleManage.vue'),
+        },
+        {
+          path: '/park/vehicle-dashboard',
+          name: 'VehicleDashboard',
+          component: () => import('@/pages/park/VehicleDashboard.vue'),
+        },
+        {
           path: '/park/access-review-rule',
           name: 'AccessReviewRule',
           component: () => import('@/pages/park/AccessReviewRule.vue'),
