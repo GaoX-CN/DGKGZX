@@ -212,9 +212,6 @@
           <el-table-column label="门禁点位数" width="96" align="center">
             <template #default="{ row }">{{ row.row.gateCount }}</template>
           </el-table-column>
-          <el-table-column label="失败原因" min-width="180" show-overflow-tooltip>
-            <template #default="{ row }">{{ row.reason }}</template>
-          </el-table-column>
         </el-table>
       </div>
 
@@ -519,7 +516,7 @@ const batchSubmitting = ref(false)
 /** 当前批次对应的审核结论（重试失败项沿用） */
 const batchResult = ref<ReviewResult>('approve')
 /** 本次提交失败的单据（单据状态未变更，保留供重试） */
-const batchFailed = ref<Array<{ row: ReviewRow; reason: string }>>([])
+const batchFailed = ref<Array<{ row: ReviewRow }>>([])
 /** 最近一次批量提交涉及的人员数（结果汇总用） */
 const batchLastTotal = ref(0)
 const batchLastSucceeded = ref(0)
@@ -556,7 +553,8 @@ function retryFailedBatch() {
 
 /**
  * 批量提交：模拟网络往返，按单返回成败。
- * 全部成功则关闭弹窗并提示；部分失败则保留弹窗切换为失败清单视图，等待重试。
+ * 原型固定演示口径：「不同意」必现失败、「同意」必现成功；
+ * 失败则保留弹窗切换为失败清单视图，等待重试。
  */
 function runBatchSubmit(rows: ReviewRow[], result: ReviewResult) {
   const opinion = batchRemark.value.trim()
@@ -573,7 +571,6 @@ function runBatchSubmit(rows: ReviewRow[], result: ReviewResult) {
     if (outcome.failed.length > 0) {
       batchFailed.value = outcome.failed.map(item => ({
         row: rows.find(row => row.id === item.orderId) as ReviewRow,
-        reason: item.reason,
       }))
       batchLastSucceeded.value = outcome.succeeded
       // 成功项已处理并退出待审列表，清空主列表勾选，避免勾选状态失真

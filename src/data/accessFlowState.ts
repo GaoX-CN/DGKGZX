@@ -820,7 +820,6 @@ export interface BatchSubmitFail {
   orderId: number
   personKey: string
   personName: string
-  reason: string
 }
 
 export interface BatchSubmitOutcome {
@@ -832,18 +831,16 @@ export interface BatchSubmitOutcome {
   dispatchedGates: number
 }
 
-/** 模拟网络波动时随机命中的失败原因 */
-const SUBMIT_FAIL_REASONS = ['网络连接超时', '审核服务暂时繁忙', '数据传输中断，提交未完成']
-
 /**
  * 批量审核提交：模拟一次网络往返，审核单逐条提交。
- * 每张审核单约 30% 概率因网络波动提交失败，失败单据不改变审核状态，
+ * 原型固定演示口径：选择「不同意」必现整批提交失败、选择「同意」必现全部成功，
+ * 失败单据不改变审核状态，
  * 调用方可按返回的失败清单重新提交。
  */
 export function submitReviewBatch(
   orderIds: number[],
   result: 'approve' | 'reject',
-  opinion: string,
+  _opinion: string,
   reviewer: string
 ): Promise<BatchSubmitOutcome> {
   const delay = 600 + Math.floor(Math.random() * 600)
@@ -855,20 +852,15 @@ export function submitReviewBatch(
       orderIds.forEach(orderId => {
         const order = reviewOrders.value.find(item => item.id === orderId)
         if (!order || order.state !== 'pending') return
-        if (Math.random() < 0.3) {
+        if (result === 'reject') {
           failed.push({
             orderId,
             personKey: order.personKey,
             personName: personMap.get(order.personKey)?.name || order.personKey,
-            reason: SUBMIT_FAIL_REASONS[Math.floor(Math.random() * SUBMIT_FAIL_REASONS.length)] || '网络波动',
           })
           return
         }
-        if (result === 'approve') {
-          dispatchedGates += approveOrder(orderId, reviewer).dispatchedGates
-        } else {
-          rejectOrder(orderId, opinion, reviewer)
-        }
+        dispatchedGates += approveOrder(orderId, reviewer).dispatchedGates
         succeeded += 1
       })
       resolve({ succeeded, failed, dispatchedGates })
