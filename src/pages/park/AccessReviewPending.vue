@@ -203,7 +203,7 @@
         />
         <el-table :data="batchFailed" border stripe size="small" max-height="280" class="arp-batch-failed__table">
           <el-table-column type="index" label="序号" width="52" align="center" />
-          <el-table-column label="被授权人员" width="110" show-overflow-tooltip">
+          <el-table-column label="被授权人员" width="110" show-overflow-tooltip>
             <template #default="{ row }">{{ row.row.personName }}</template>
           </el-table-column>
           <el-table-column label="所属机构" min-width="160" show-overflow-tooltip>

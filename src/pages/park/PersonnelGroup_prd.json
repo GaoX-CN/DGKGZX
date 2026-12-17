@@ -1,8 +1,8 @@
 {
   "pageName": "PersonnelGroup",
   "pageId": "PersonnelGroup",
-  "version": "1.3.1",
-  "lastUpdated": "2026-12-16T09:13:00.000Z",
+  "version": "1.3.2",
+  "lastUpdated": "2026-12-17T06:58:00.000Z",
   "intent": {
     "type": "manage",
     "summary": "维护园区人员分组及分组成员清单，并与门禁授权配置及通行权限开通状态联动校验，避免误删已配置授权的分组或无感知关闭成员通行权限。"
@@ -129,7 +129,7 @@
       "id": "pg-table",
       "title": "人员分组列表",
       "purpose": "展示所有人员分组的基本信息、成员汇总及行级操作。",
-      "summary": "表格包含勾选框、序号、分组名称、分组成员、门禁授权配置、创建人、创建部门、创建时间与操作列（查看、编辑、删除），底部提供分页。",
+      "summary": "表格包含勾选框、序号、分组名称、分组成员、门禁授权配置、创建人、创建时间与操作列（查看、编辑、删除），底部提供分页。",
       "requirements": [
         {
           "title": "分组数据展示与分页",
@@ -193,15 +193,6 @@
           "status": "generated"
         },
         {
-          "name": "creatorDept",
-          "label": "创建部门",
-          "type": "文本",
-          "required": false,
-          "description": "创建人所属部门全路径，层级间以「/」分隔（如「物业公司/行政部」、「物业公司/运维部/机电一班」），超宽时省略展示并支持悬停查看完整路径。",
-          "source": "user",
-          "status": "updated"
-        },
-        {
           "name": "createdAt",
           "label": "创建时间",
           "type": "时间",
@@ -220,7 +211,7 @@
         {
           "trigger": "点击查看",
           "action": "打开详情抽屉",
-          "description": "只读展示分组名称、门禁授权配置状态、创建部门全路径及成员明细表（含通行权限状态）。",
+          "description": "只读展示分组名称、门禁授权配置状态及成员明细表（含所属部门与通行权限状态）。",
           "source": "user",
           "status": "updated"
         },
@@ -313,12 +304,12 @@
       "id": "pg-detail",
       "title": "详情抽屉",
       "purpose": "只读查看人员分组的名称和成员工号明细。",
-      "summary": "右侧抽屉展示「分组名称」、「门禁授权配置」状态、「创建部门」全路径及「人员分组」只读表格（人员名称、人员工号、所属部门、通行权限），底部提供「返回」按钮。",
+      "summary": "右侧抽屉展示「分组名称」、「门禁授权配置」状态及「人员分组」只读表格（人员名称、人员工号、所属部门、通行权限），底部提供「返回」按钮。",
       "requirements": [
         {
           "title": "只读展示分组详情",
           "priority": "P0",
-          "details": "展示分组名称、门禁授权配置状态、创建部门全路径及全部成员的姓名、工号与通行权限状态，无编辑操作，点击「返回」关闭抽屉。",
+          "details": "展示分组名称、门禁授权配置状态及全部成员的姓名、工号、所属部门与通行权限状态，无编辑操作，点击「返回」关闭抽屉。",
           "source": "user",
           "status": "updated"
         }
@@ -339,15 +330,6 @@
           "type": "标签",
           "required": false,
           "description": "当前分组是否已在门禁授权配置中被配置（已配置/未配置）。",
-          "source": "user",
-          "status": "updated"
-        },
-        {
-          "name": "creatorDept",
-          "label": "创建部门",
-          "type": "文本",
-          "required": false,
-          "description": "创建人所属部门全路径，如「物业公司/行政部」。",
           "source": "user",
           "status": "updated"
         },

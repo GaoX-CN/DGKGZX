@@ -99,7 +99,6 @@
             </template>
           </el-table-column>
           <el-table-column prop="creator" label="创建人" width="120" show-overflow-tooltip />
-          <el-table-column prop="creatorDept" label="创建部门" min-width="200" show-overflow-tooltip />
           <el-table-column prop="createdAt" label="创建时间" width="180" />
           <el-table-column label="操作" width="170" fixed="right">
             <template #default="{ row }">
@@ -227,10 +226,6 @@
           >
             {{ detailRow.isAccessGrantConfigured ? '已配置' : '未配置' }}
           </el-tag>
-        </div>
-        <div class="pg-detail__row">
-          <span class="pg-detail__label">创建部门</span>
-          <span class="pg-detail__value">{{ detailRow.creatorDept }}</span>
         </div>
 
         <div class="pg-detail__section-title">人员分组</div>
@@ -520,8 +515,6 @@ interface PersonnelGroupRecord {
   /** 后端返回：该人员组是否已在门禁授权配置中被配置 */
   isAccessGrantConfigured: boolean
   creator: string
-  /** 创建人所属部门全路径，层级间以「/」分隔，如「物业公司/行政部」 */
-  creatorDept: string
   createdAt: string
 }
 
@@ -568,7 +561,6 @@ const records = ref<PersonnelGroupRecord[]>([
     ],
     isAccessGrantConfigured: true,
     creator: '超级管理员',
-    creatorDept: '物业公司/运维部/机电一班',
     createdAt: '2026-11-19 17:39:25',
   },
   {
@@ -599,7 +591,6 @@ const records = ref<PersonnelGroupRecord[]>([
     ],
     isAccessGrantConfigured: false,
     creator: '超级管理员',
-    creatorDept: '物业公司/行政部',
     createdAt: '2026-11-19 17:39:15',
   },
 ])
@@ -961,7 +952,6 @@ async function submitForm() {
       members: membersCopy,
       isAccessGrantConfigured: false,
       creator: '超级管理员',
-      creatorDept: '物业公司/行政部',
       createdAt: formatNow(),
     })
     page.value = 1
