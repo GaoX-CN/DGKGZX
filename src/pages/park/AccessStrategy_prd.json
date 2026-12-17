@@ -1,0 +1,478 @@
+{
+  "pageName": "AccessStrategy",
+  "pageId": "AccessStrategy",
+  "version": "1.3.0",
+  "lastUpdated": "2026-12-17T08:15:00.000Z",
+  "intent": {
+    "type": "manage",
+    "summary": "维护园区门禁组与门禁设备的分组映射关系，支持在添加设备时按空间层级树过滤定位门禁设备。"
+  },
+  "overview": "门禁策略页面用于管理园区内的门禁设备分组（门禁组），支持按门禁组名称、门禁组设备、创建人、创建时间范围及园区进行组合检索；提供新增、编辑、查看详情、单条删除与批量删除功能。新增和编辑门禁组时，需配置分组名称、所属园区、可选区域及分组设备列表，并通过三栏式（按空间筛选树 + 待选门禁列表 + 已选门禁列表）的「添加设备」弹窗从对应园区/区域/空间下快速筛选并选择门禁设备。",
+  "modules": [
+    {
+      "id": "as-search",
+      "title": "搜索栏",
+      "purpose": "按门禁组名称、门禁组设备、创建人、创建时间与园区快速筛选门禁组。",
+      "summary": "提供 5 个查询条件（门禁组名称、门禁组设备、创建人、创建时间起止日期、园区下拉）以及查询、重置按钮。",
+      "requirements": [
+        {
+          "title": "多条件组合检索",
+          "priority": "P0",
+          "details": "支持按门禁组名称、门禁组设备（名称或编码）、创建人模糊查询，支持按创建时间起止日期范围及园区筛选，多条件之间为且关系。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "fields": [
+        {
+          "name": "groupName",
+          "label": "门禁组名称",
+          "type": "文本",
+          "required": false,
+          "description": "按门禁组名称模糊匹配。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "deviceName",
+          "label": "门禁组设备",
+          "type": "文本",
+          "required": false,
+          "description": "按门禁组包含的设备名称或设备编码模糊匹配。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "creator",
+          "label": "创建人",
+          "type": "文本",
+          "required": false,
+          "description": "按创建人名称模糊匹配。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "createdRange",
+          "label": "创建时间",
+          "type": "日期范围",
+          "required": false,
+          "description": "按创建时间起止日期（含边界）筛选。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "park",
+          "label": "园区",
+          "type": "下拉单选",
+          "required": false,
+          "description": "按所属园区筛选，现网可选项为「东莞空港中心」。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "rules": [
+        "五个筛选条件可单独或组合使用，结果需同时满足所有已填条件。",
+        "点击「查询」或「重置」后自动回到第 1 页。"
+      ],
+      "ruleImages": [],
+      "interactions": [
+        {
+          "trigger": "点击查询 / 输入框回车",
+          "action": "执行筛选",
+          "description": "按当前筛选条件刷新门禁策略列表。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "点击重置",
+          "action": "清空查询条件",
+          "description": "清空全部搜索输入、日期范围与园区选择，恢复展示全部门禁组。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "source": "ai",
+      "status": "generated"
+    },
+    {
+      "id": "as-actions",
+      "title": "操作栏",
+      "purpose": "提供新增门禁组、批量删除及多选状态管理。",
+      "summary": "包含「新增」「批量删除」按钮，以及「已选 N 项」计数与「清空」快捷操作。",
+      "requirements": [
+        {
+          "title": "新增与批量删除入口",
+          "priority": "P0",
+          "details": "点击「新增」打开右侧新增抽屉；勾选列表记录后可点击「批量删除」二次确认删除，或点击「清空」取消勾选。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "fields": [],
+      "rules": [
+        "未勾选任何门禁组点击「批量删除」时提示请先选择需要删除的数据。",
+        "批量删除前校验所选门禁组的门禁授权配置状态：只要包含「已配置」的门禁组，即阻断删除并弹窗列出这些门禁组名称，提示需先在「门禁授权配置」中解除配置后再删除。",
+        "跨页勾选状态保留，点击「清空」清除全部已选项。"
+      ],
+      "ruleImages": [],
+      "interactions": [
+        {
+          "trigger": "点击新增",
+          "action": "打开新增抽屉",
+          "description": "从右侧弹出新增门禁组抽屉，表单初始化为空。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "点击批量删除",
+          "action": "二次确认后批量删除",
+          "description": "弹出二次确认框，确认后移除所选门禁组并清空勾选。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "source": "ai",
+      "status": "generated"
+    },
+    {
+      "id": "as-table",
+      "title": "门禁策略列表",
+      "purpose": "展示所有门禁组的基本信息、关联门禁设备及行级操作。",
+      "summary": "表格包含勾选框、序号、门禁组名称、门禁组设备、门禁授权配置、创建人、创建时间与操作列（查看、编辑、删除），底部提供分页。",
+      "requirements": [
+        {
+          "title": "门禁组列表展示与分页",
+          "priority": "P0",
+          "details": "以表格形式展示门禁组数据，门禁组设备以顿号「、」拼接并在单元格内换行展示，支持每页 10/20/50/100 条切换及页码跳转。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "fields": [
+        {
+          "name": "index",
+          "label": "序号",
+          "type": "序号",
+          "required": false,
+          "description": "按分页连续递增的展示序号。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "groupName",
+          "label": "门禁组名称",
+          "type": "文本",
+          "required": true,
+          "description": "门禁组名称。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "devices",
+          "label": "门禁组设备",
+          "type": "文本",
+          "required": true,
+          "description": "组内全部门禁设备名称，以「、」连接展示；无设备时留空。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "isAccessGrantConfigured",
+          "label": "门禁授权配置",
+          "type": "状态标签",
+          "required": false,
+          "description": "标识该门禁组是否已在「门禁授权配置」中被配置，展示「已配置」或「未配置」。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "creator",
+          "label": "创建人",
+          "type": "文本",
+          "required": false,
+          "description": "创建该门禁组的账号名称。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "createdAt",
+          "label": "创建时间",
+          "type": "时间",
+          "required": false,
+          "description": "门禁组创建时间，格式 YYYY-MM-DD HH:mm:ss。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "rules": [
+        "删除前校验该门禁组是否已在「门禁授权配置」中被配置：已配置时禁止删除，并弹窗提示需先在「门禁授权配置」中解除配置后再删除。",
+        "未配置的门禁组单条删除前须经过二次确认弹窗。"
+      ],
+      "ruleImages": [],
+      "interactions": [
+        {
+          "trigger": "点击查看",
+          "action": "打开详情抽屉",
+          "description": "只读展示分组名称、园区、区域及门禁组设备明细（设备名称、设备编码）。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "点击编辑",
+          "action": "打开编辑抽屉",
+          "description": "回显当前门禁组的分组名称、园区、区域与分组设备供修改。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "点击删除",
+          "action": "删除门禁组",
+          "description": "经二次确认后从列表中删除该门禁组。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "source": "ai",
+      "status": "generated"
+    },
+    {
+      "id": "as-form",
+      "title": "新增/编辑门禁组抽屉",
+      "purpose": "新建或修改门禁组的名称、园区、区域及分组设备列表。",
+      "summary": "右侧抽屉形式，包含必填的分组名称、园区、可选多选区域，以及分组设备维护区（新增、批量删除、已选计数、清空及设备表格）。",
+      "requirements": [
+        {
+          "title": "门禁组基础信息与设备维护",
+          "priority": "P0",
+          "details": "分组名称、园区与分组设备为必填项，区域为多选非必填；选择园区后可打开「添加设备」弹窗选择对应园区/区域下的门禁设备，支持单行删除和批量删除设备。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "fields": [
+        {
+          "name": "groupName",
+          "label": "分组名称",
+          "type": "文本",
+          "required": true,
+          "description": "必填，不可与已有门禁组重名。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "park",
+          "label": "园区",
+          "type": "下拉单选",
+          "required": true,
+          "description": "必填，选择门禁组所属园区（东莞空港中心）。切换园区时清空已选区域与设备。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "areas",
+          "label": "区域",
+          "type": "下拉多选",
+          "required": false,
+          "description": "非必填，支持多选当前园区下的区域（如主地块、码头），用于限定添加设备弹窗中的待选范围。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "devices",
+          "label": "分组设备",
+          "type": "设备列表",
+          "required": true,
+          "description": "至少包含 1 台门禁设备，表格展示设备名称、设备编码及删除操作。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "rules": [
+        "分组名称不能为空且不能与其他门禁组重复。",
+        "点击分组设备区「新增」前需先选择园区，否则提示先选择园区。",
+        "分组设备至少选择 1 台方可提交保存。",
+        "编辑门禁组时，移除原门禁组内的设备（含表格行内删除、批量删除及添加设备弹窗右侧移除）须弹出二次确认，提示「确认将选中的门禁移出当前门禁组吗？移除并保存后，已通过该门禁组关联这些门禁的通行授权将自动失效。」；确认保存后同步反馈失效提示。"
+      ],
+      "ruleImages": [],
+      "interactions": [
+        {
+          "trigger": "点击分组设备区「新增」",
+          "action": "打开添加设备弹窗",
+          "description": "带入当前园区/区域筛选范围与已选设备，支持勾选追加或移除。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "点击确定",
+          "action": "校验并保存",
+          "description": "校验通过后保存新增或修改结果并关闭抽屉。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "source": "ai",
+      "status": "generated"
+    },
+    {
+      "id": "as-detail",
+      "title": "详情抽屉",
+      "purpose": "只读查看门禁组的分组名称、园区、区域及关联设备编码明细。",
+      "summary": "右侧抽屉展示「分组名称」「园区」「区域」及「门禁组设备」只读表格（设备名称、设备编码），底部提供「返回」按钮。",
+      "requirements": [
+        {
+          "title": "只读展示门禁组详情",
+          "priority": "P0",
+          "details": "展示分组名称、园区、区域及全部设备的名称与编码，无编辑操作，点击「返回」关闭抽屉。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "fields": [
+        {
+          "name": "groupName",
+          "label": "分组名称",
+          "type": "文本",
+          "required": false,
+          "description": "当前门禁组名称。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "park",
+          "label": "园区",
+          "type": "文本",
+          "required": false,
+          "description": "当前门禁组所属园区。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "isAccessGrantConfigured",
+          "label": "门禁授权配置",
+          "type": "状态标签",
+          "required": false,
+          "description": "展示该门禁组是否已在「门禁授权配置」中被配置（已配置/未配置）。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "areas",
+          "label": "区域",
+          "type": "文本",
+          "required": false,
+          "description": "当前门禁组所属区域，多区域以「、」连接。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "devices",
+          "label": "门禁组设备",
+          "type": "只读表格",
+          "required": false,
+          "description": "展示设备的「设备名称」与「设备编码」两列。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "rules": [
+        "详情页仅作只读展示，不可直接编辑。"
+      ],
+      "ruleImages": [],
+      "interactions": [
+        {
+          "trigger": "点击返回 / 关闭图标",
+          "action": "关闭详情抽屉",
+          "description": "返回门禁策略列表页。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "source": "ai",
+      "status": "generated"
+    },
+    {
+      "id": "as-device-picker",
+      "title": "添加设备弹窗",
+      "purpose": "以三栏穿梭选择的方式按空间层级与门禁名称快速筛选并添加或移除门禁设备。",
+      "summary": "左侧为「按空间筛选」空间树（园区根节点「东莞空港中心」禁止选中，仅展示空间名称不含数量数字，支持空间名称检索）；中间为「待选门禁列表」（默认打开提示先选择左侧空间后再查看待选设备，选中空间后仅展示门禁名称，带全选、项数统计与名称搜索）；右侧为「已选门禁列表」（仅展示门禁名称、项数统计及行内删除图标）。",
+      "requirements": [
+        {
+          "title": "先选空间后看设备与园区节点禁选",
+          "priority": "P0",
+          "details": "左侧按当前所选园区与区域展示空间层级树（如 东莞空港中心 → 码头 → 码头室外 / 配套用房（维修办公室、控制室、边检检查室、钢瓶间、IGV配电间、工人休息室、女更衣室、男更衣室、储藏室、档案室、IT机房、女卫&淋浴间、男卫&淋浴间、预留室） / 保安亭 / IGV维修车间），仅展示空间名称不显示后缀数字；园区根节点「东莞空港中心」置灰禁止选中（仅支持展开/收起）。默认打开弹窗时未选中任何空间，中间待选区展示提示「请先选择左侧的空间，再查看待选设备」，选择任意可选空间节点后加载该空间及其全部下级空间的待选设备，并支持按门禁名称进一步搜索；切换空间仅过滤中间待选区，不影响右侧已选列表。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "title": "精简设备展示与即点即选",
+          "priority": "P0",
+          "details": "中间待选门禁列表与右侧已选门禁列表均仅展示门禁名称，不展示门禁位置和设备编号；勾选单条或顶部全选即刻将当前筛选结果中的待选设备移入右侧已选列表，右侧点击删除图标即刻移回待选列表。空间树节点与门禁名称超长时单行截断，悬停通过 Tooltip 查看完整内容。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "fields": [
+        {
+          "name": "pickerSpaceKeyword",
+          "label": "空间搜索框",
+          "type": "文本",
+          "required": false,
+          "description": "按空间名称实时过滤左侧空间树节点。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "pickerSpacePath",
+          "label": "按空间筛选树",
+          "type": "树形单选",
+          "required": true,
+          "description": "展示当前园区/区域下的空间层级（不含节点后缀数字），园区节点「东莞空港中心」禁止选中；选中任意可选空间节点后，按该空间及其所有下级空间加载待选设备。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "pickerKeyword",
+          "label": "设备搜索框",
+          "type": "文本",
+          "required": false,
+          "description": "选择空间后可用，输入关键字按门禁名称实时过滤当前空间下的待选门禁列表。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "rules": [
+        "空间树中「东莞空港中心」园区根节点禁止选中，仅用于展开或收起下级空间；树节点仅展示空间名称，不显示括号数量数字。",
+        "默认打开弹窗时未选中空间，中间待选区不展示设备并提示「请先选择左侧的空间，再查看待选设备」，搜索框置灰不可输入。",
+        "待选与已选列表均只展示门禁名称，不展示门禁位置及设备编号。",
+        "已在当前门禁组中的设备打开弹窗时默认回显在右侧「已选门禁列表」，不重复出现在中间待选区。",
+        "点击「确定」后将右侧已选设备同步至新增/编辑抽屉的分组设备表格；点击「取消」放弃本次变更。"
+      ],
+      "ruleImages": [],
+      "interactions": [
+        {
+          "trigger": "点击空间树节点",
+          "action": "加载对应空间的待选设备",
+          "description": "点击园区根节点「东莞空港中心」不触发选中；点击其他空间节点后，按该空间及全部下级空间加载中间待选设备列表。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "勾选待选设备 / 顶部全选",
+          "action": "移入已选门禁列表",
+          "description": "将当前筛选结果中所选设备移至右侧并实时更新待选与已选项数统计。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "点击右侧设备删除图标",
+          "action": "移回待选门禁列表",
+          "description": "将设备从已选列表移除，若属于当前所选空间则恢复至待选列表。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "source": "ai",
+      "status": "generated"
+    }
+  ]
+}

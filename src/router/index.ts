@@ -65,6 +65,11 @@ const router = createRouter({
           component: () => import('@/pages/park/PersonnelGroup.vue'),
         },
         {
+          path: '/park/access-strategy',
+          name: 'AccessStrategy',
+          component: () => import('@/pages/park/AccessStrategy.vue'),
+        },
+        {
           path: '/security/people-flow',
           name: 'PeopleFlowReport',
           component: () => import('@/pages/security/PeopleFlowReport.vue'),
