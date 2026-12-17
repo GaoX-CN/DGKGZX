@@ -496,14 +496,14 @@ function submitReview(result: ReviewResult) {
     return
   }
 
-  const dispatched = applyReview([row.id], result, opinion)
+  applyReview([row.id], result, opinion)
   reviewVisible.value = false
   clearSelection()
   if (tableData.value.length === 0 && page.value > 1) page.value -= 1
 
   ElMessage.success(
     result === 'approve'
-      ? `已同意「${row.personName}」的 ${row.gateCount} 个门禁点位授权，${dispatched} 个点位已重新下发`
+      ? `已同意「${row.personName}」的门禁点位授权`
       : `已不同意「${row.personName}」的授权申请，本次申请的门禁点位不生效`
   )
 }
@@ -580,14 +580,13 @@ function runBatchSubmit(rows: ReviewRow[], result: ReviewResult) {
       return
     }
 
-    const gateTotal = rows.reduce((sum, row) => sum + row.gateCount, 0)
     batchVisible.value = false
     resetBatchState()
     clearSelection()
     if (tableData.value.length === 0 && page.value > 1) page.value -= 1
     ElMessage.success(
       result === 'approve'
-        ? `已同意 ${rows.length} 名人员的 ${gateTotal} 个门禁点位授权，${outcome.dispatchedGates} 个点位已重新下发`
+        ? `已同意 ${rows.length} 名人员的门禁点位授权`
         : `已不同意 ${rows.length} 名人员的授权申请，本次申请的门禁点位均不生效`
     )
   })
