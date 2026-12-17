@@ -177,18 +177,46 @@
       width="960px"
       top="10vh"
       :close-on-click-modal="false"
+      :before-close="handleBatchBeforeClose"
     >
-      <el-table :data="selection" border stripe size="small" max-height="280">
-        <el-table-column type="index" label="序号" width="52" align="center" />
-        <el-table-column prop="personName" label="被授权人员" width="110" show-overflow-tooltip />
-        <el-table-column prop="orgPath" label="所属机构" min-width="160" show-overflow-tooltip />
-        <el-table-column prop="weekdayText" label="开放周期" width="130" show-overflow-tooltip />
-        <el-table-column label="开放时段" width="132" show-overflow-tooltip>
-          <template #default="{ row }">{{ row.timeText }}</template>
-        </el-table-column>
-        <el-table-column prop="validText" label="授权有效期" width="170" show-overflow-tooltip />
-        <el-table-column prop="gateCount" label="门禁点位数" width="96" align="center" />
-      </el-table>
+      <template v-if="batchFailed.length === 0">
+        <el-table :data="selection" border stripe size="small" max-height="280">
+          <el-table-column type="index" label="序号" width="52" align="center" />
+          <el-table-column prop="personName" label="被授权人员" width="110" show-overflow-tooltip />
+          <el-table-column prop="orgPath" label="所属机构" min-width="160" show-overflow-tooltip />
+          <el-table-column prop="weekdayText" label="开放周期" width="130" show-overflow-tooltip />
+          <el-table-column label="开放时段" width="132" show-overflow-tooltip>
+            <template #default="{ row }">{{ row.timeText }}</template>
+          </el-table-column>
+          <el-table-column prop="validText" label="授权有效期" width="170" show-overflow-tooltip />
+          <el-table-column prop="gateCount" label="门禁点位数" width="96" align="center" />
+        </el-table>
+      </template>
+
+      <div v-else class="arp-batch-failed">
+        <el-alert
+          type="warning"
+          :closable="false"
+          show-icon
+          :title="`本轮提交 ${batchLastTotal} 人：成功 ${batchLastSucceeded} 人，${batchFailed.length} 人提交失败`"
+          description="失败的单据未生效且仍在待审核列表，可点击下方「重试」按同一结论重新提交；已成功的人员无需重复操作。"
+        />
+        <el-table :data="batchFailed" border stripe size="small" max-height="280" class="arp-batch-failed__table">
+          <el-table-column type="index" label="序号" width="52" align="center" />
+          <el-table-column label="被授权人员" width="110" show-overflow-tooltip">
+            <template #default="{ row }">{{ row.row.personName }}</template>
+          </el-table-column>
+          <el-table-column label="所属机构" min-width="160" show-overflow-tooltip>
+            <template #default="{ row }">{{ row.row.orgPath }}</template>
+          </el-table-column>
+          <el-table-column label="门禁点位数" width="96" align="center">
+            <template #default="{ row }">{{ row.row.gateCount }}</template>
+          </el-table-column>
+          <el-table-column label="失败原因" min-width="180" show-overflow-tooltip>
+            <template #default="{ row }">{{ row.reason }}</template>
+          </el-table-column>
+        </el-table>
+      </div>
 
       <div class="arp-section-title">审核意见</div>
       <el-input
@@ -201,9 +229,15 @@
       />
 
       <template #footer>
-        <el-button @click="batchVisible = false">取消</el-button>
-        <el-button type="danger" @click="submitBatchReview('reject')">不同意</el-button>
-        <el-button type="primary" @click="submitBatchReview('approve')">同意</el-button>
+        <template v-if="batchFailed.length === 0">
+          <el-button :disabled="batchSubmitting" @click="requestClose">取消</el-button>
+          <el-button type="danger" :loading="batchSubmitting && batchResult === 'reject'" @click="submitBatchReview('reject')">不同意</el-button>
+          <el-button type="primary" :loading="batchSubmitting && batchResult === 'approve'" @click="submitBatchReview('approve')">同意</el-button>
+        </template>
+        <template v-else>
+          <el-button :disabled="batchSubmitting" @click="requestClose">关闭</el-button>
+          <el-button type="primary" :loading="batchSubmitting" @click="retryFailedBatch">重试（{{ batchFailed.length }} 人）</el-button>
+        </template>
       </template>
     </el-dialog>
   </div>
@@ -211,7 +245,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search, Refresh } from '@element-plus/icons-vue'
 import { gateMap, personMap } from '@/data/accessControlData'
 import {
@@ -219,6 +253,7 @@ import {
   personCredentials,
   rejectOrder,
   reviewOrders,
+  submitReviewBatch,
 } from '@/data/accessFlowState'
 import type { AccessSetting, ReviewOrder } from '@/data/accessFlowState'
 
@@ -479,6 +514,15 @@ function submitReview(result: ReviewResult) {
 /* ---------------- 批量审核 ---------------- */
 const batchVisible = ref(false)
 const batchRemark = ref('')
+/** 批量提交是否进行中（模拟网络往返） */
+const batchSubmitting = ref(false)
+/** 当前批次对应的审核结论（重试失败项沿用） */
+const batchResult = ref<ReviewResult>('approve')
+/** 本次提交失败的单据（单据状态未变更，保留供重试） */
+const batchFailed = ref<Array<{ row: ReviewRow; reason: string }>>([])
+/** 最近一次批量提交涉及的人员数（结果汇总用） */
+const batchLastTotal = ref(0)
+const batchLastSucceeded = ref(0)
 
 function openBatchReview() {
   if (selection.value.length === 0) {
@@ -486,30 +530,101 @@ function openBatchReview() {
     return
   }
   batchRemark.value = ''
+  resetBatchState()
   batchVisible.value = true
 }
 
+function resetBatchState() {
+  batchFailed.value = []
+  batchLastTotal.value = 0
+  batchLastSucceeded.value = 0
+  batchSubmitting.value = false
+}
+
 function submitBatchReview(result: ReviewResult) {
+  if (batchSubmitting.value) return
   const rows = selection.value
   if (rows.length === 0) return
+  runBatchSubmit(rows, result)
+}
 
+/** 重试：仅重新提交失败单据，沿用同一结论与审核意见 */
+function retryFailedBatch() {
+  if (batchSubmitting.value || batchFailed.value.length === 0) return
+  runBatchSubmit(batchFailed.value.map(item => item.row), batchResult.value)
+}
+
+/**
+ * 批量提交：模拟网络往返，按单返回成败。
+ * 全部成功则关闭弹窗并提示；部分失败则保留弹窗切换为失败清单视图，等待重试。
+ */
+function runBatchSubmit(rows: ReviewRow[], result: ReviewResult) {
   const opinion = batchRemark.value.trim()
   if (result === 'reject' && !opinion) {
     ElMessage.warning('请填写不同意原因')
     return
   }
 
-  const gateTotal = rows.reduce((sum, row) => sum + row.gateCount, 0)
-  const dispatched = applyReview(rows.map(row => row.id), result, opinion)
-  batchVisible.value = false
-  clearSelection()
-  if (tableData.value.length === 0 && page.value > 1) page.value -= 1
+  batchResult.value = result
+  batchSubmitting.value = true
+  batchLastTotal.value = rows.length
+  void submitReviewBatch(rows.map(row => row.id), result, opinion, REVIEWER_NAME).then(outcome => {
+    batchSubmitting.value = false
+    if (outcome.failed.length > 0) {
+      batchFailed.value = outcome.failed.map(item => ({
+        row: rows.find(row => row.id === item.orderId) as ReviewRow,
+        reason: item.reason,
+      }))
+      batchLastSucceeded.value = outcome.succeeded
+      // 成功项已处理并退出待审列表，清空主列表勾选，避免勾选状态失真
+      clearSelection()
+      if (tableData.value.length === 0 && page.value > 1) page.value -= 1
+      ElMessage.warning(`${outcome.failed.length} 人单据提交失败，单据未生效，可点击重试`)
+      return
+    }
 
-  ElMessage.success(
-    result === 'approve'
-      ? `已同意 ${rows.length} 名人员的 ${gateTotal} 个门禁点位授权，${dispatched} 个点位已重新下发`
-      : `已不同意 ${rows.length} 名人员的授权申请，本次申请的门禁点位均不生效`
-  )
+    const gateTotal = rows.reduce((sum, row) => sum + row.gateCount, 0)
+    batchVisible.value = false
+    resetBatchState()
+    clearSelection()
+    if (tableData.value.length === 0 && page.value > 1) page.value -= 1
+    ElMessage.success(
+      result === 'approve'
+        ? `已同意 ${rows.length} 名人员的 ${gateTotal} 个门禁点位授权，${outcome.dispatchedGates} 个点位已重新下发`
+        : `已不同意 ${rows.length} 名人员的授权申请，本次申请的门禁点位均不生效`
+    )
+  })
+}
+
+function closeBatchDialog() {
+  batchVisible.value = false
+  resetBatchState()
+}
+
+/** 关闭（取消/关闭按钮）：存在未处理的失败单据时先二次确认 */
+function requestClose() {
+  if (batchSubmitting.value) return
+  if (batchFailed.value.length > 0) {
+    ElMessageBox.confirm(
+      `${batchFailed.value.length} 人单据提交失败且未生效，关闭后需重新勾选再提交，确定关闭？`,
+      '关闭批量审核',
+      { type: 'warning', confirmButtonText: '确定关闭', cancelButtonText: '继续处理' }
+    )
+      .then(() => closeBatchDialog())
+      .catch(() => {})
+    return
+  }
+  closeBatchDialog()
+}
+
+/** 右上角/ESC 关闭：走同一关闭确认 */
+function handleBatchBeforeClose(done: () => void) {
+  if (batchSubmitting.value) return
+  if (batchFailed.value.length > 0) {
+    requestClose()
+    return
+  }
+  done()
 }
 </script>
 
@@ -601,5 +716,11 @@ function submitBatchReview(result: ReviewResult) {
   font-size: 13px;
   font-weight: 600;
   color: #303133;
+}
+
+.arp-batch-failed {
+  .el-alert {
+    margin-bottom: 10px;
+  }
 }
 </style>

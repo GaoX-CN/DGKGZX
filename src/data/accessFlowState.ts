@@ -815,6 +815,67 @@ export function rejectOrder(orderId: number, reason: string, reviewer: string): 
   if (state) state.updatedAt = at
 }
 
+/* ---------------- 动作：批量审核提交（模拟网络） ---------------- */
+export interface BatchSubmitFail {
+  orderId: number
+  personKey: string
+  personName: string
+  reason: string
+}
+
+export interface BatchSubmitOutcome {
+  /** 提交成功的审核单数 */
+  succeeded: number
+  /** 提交失败清单；单据状态未变更，可重新提交 */
+  failed: BatchSubmitFail[]
+  /** 因审核通过而重新下发的门禁点位总数 */
+  dispatchedGates: number
+}
+
+/** 模拟网络波动时随机命中的失败原因 */
+const SUBMIT_FAIL_REASONS = ['网络连接超时', '审核服务暂时繁忙', '数据传输中断，提交未完成']
+
+/**
+ * 批量审核提交：模拟一次网络往返，审核单逐条提交。
+ * 每张审核单约 30% 概率因网络波动提交失败，失败单据不改变审核状态，
+ * 调用方可按返回的失败清单重新提交。
+ */
+export function submitReviewBatch(
+  orderIds: number[],
+  result: 'approve' | 'reject',
+  opinion: string,
+  reviewer: string
+): Promise<BatchSubmitOutcome> {
+  const delay = 600 + Math.floor(Math.random() * 600)
+  return new Promise(resolve => {
+    setTimeout(() => {
+      const failed: BatchSubmitFail[] = []
+      let succeeded = 0
+      let dispatchedGates = 0
+      orderIds.forEach(orderId => {
+        const order = reviewOrders.value.find(item => item.id === orderId)
+        if (!order || order.state !== 'pending') return
+        if (Math.random() < 0.3) {
+          failed.push({
+            orderId,
+            personKey: order.personKey,
+            personName: personMap.get(order.personKey)?.name || order.personKey,
+            reason: SUBMIT_FAIL_REASONS[Math.floor(Math.random() * SUBMIT_FAIL_REASONS.length)] || '网络波动',
+          })
+          return
+        }
+        if (result === 'approve') {
+          dispatchedGates += approveOrder(orderId, reviewer).dispatchedGates
+        } else {
+          rejectOrder(orderId, opinion, reviewer)
+        }
+        succeeded += 1
+      })
+      resolve({ succeeded, failed, dispatchedGates })
+    }, delay)
+  })
+}
+
 /* ---------------- 动作：关闭权限 ---------------- */
 /** 关闭：权限归零，已审结论失效，未完成的审核单撤销，并记录一次收权下发 */
 export function closeAccessFor(personKey: string, operator: string): number {
