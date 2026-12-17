@@ -1,65 +1,191 @@
 {
   "pageName": "EnergyWorkbench",
   "pageId": "EnergyWorkbench",
-  "version": "1.0.0",
-  "lastUpdated": "2026-08-17T09:20:00.000Z",
+  "version": "2.1.0",
+  "lastUpdated": "2026-12-16T04:05:00.000Z",
   "intent": {
     "type": "analysis",
-    "summary": "以全屏园区地图为核心，集中展示电表/水表撒点分布、用能费用、能耗与碳排放指标、碳管理进度及成本/能耗排名，支撑园区能源调度与碳排管理决策。"
+    "summary": "面向东莞空港物流园区的能源工作台，聚焦电、水两类能源与区域/租户双维度，提供实时监控、预算进度、成本趋势、区域/租户用能对比及碳管理与排名分析。"
   },
-  "overview": "能源工作台面向园区能源管理员、园区运维经理和租户运营人员，集中呈现东莞空港中心（含主地块、码头）的水电计量点分布、用能费用与能耗、碳排放进度和排名信息。页面以全屏铺满的园区地图为底图展示水电计量点撒点，左右两侧以浮动面板承载指标与排名。业务人员可通过级联选择器选择园区：可选择父级「东莞空港中心」查看整体，也可下钻选择主地块、码头查看分区数据；顶部悬浮工具栏提供全局唯一的本日/本月/本年时间过滤，联动所有指标；可在地图上点击任意电表/水表查看读数、上报时间和采集状态。",
+  "overview": "本页面面向物流园区（仅包含电、水两类能源，无压缩空气/光伏，无万元产值、产业与单台概念）定制改造：左侧为用能节点下拉树（东莞空港中心 → 主地块/码头 → CT楼/FF楼/集装箱堆场/码头配套用房）及区域/租户统计、预算进度分析与区域/租户成本排名；右侧上方为用能实时监控（3×2 共 6 项核心指标：累计能源费、电费、水费、累计用电量、累计用水量、累计碳排放）；右侧下方左列依次为用能成本趋势分析（区域 + 全部/电费/水费 + 时/日/月/年维度双轴柱线图）与区域/租户用能对比分析（按区域/按租户对比综合费用、电费、水费、用电量、用水量及同期均值）；右侧下方右列为碳管理进度（碳排放进度、能耗定额进度）与区域/租户能耗排名。",
   "modules": [
     {
-      "id": "ew-summary",
-      "title": "用能实时监控与碳管理进度",
-      "purpose": "在单页面中集中呈现当前园区下的累计能源费、能耗量、电费、自来水费、累计碳排放，以及碳管理目标完成进度。",
-      "summary": "左侧浮动面板自上而下展示园区选择器、园区/租户统计、用能实时监控（5 项指标，带同比）和碳管理进度。所有指标统一联动顶部悬浮工具栏的全局本日/本月/本年时间过滤。",
+      "id": "ew-node-selector",
+      "title": "用能节点选择与统计",
+      "purpose": "切换当前查看的物流园区空间节点，并展示节点下的区域与租户数量概览。",
+      "summary": "左上角浅蓝渐变卡片，包含蓝色用能节点下拉按钮（展开带搜索框的区域节点树：东莞空港中心 → 主地块（CT楼/FF楼）/ 码头（集装箱堆场/码头配套用房））以及区域数、租户数两项统计。",
       "requirements": [
         {
-          "title": "园区视角切换",
+          "title": "物流园区多级区域节点树",
           "priority": "P0",
-          "details": "园区层级为东莞空港中心（父级）下的主地块、码头；使用级联选择器，父级东莞空港中心与子级主地块、码头均可选择。选择父级查看整个园区数据，选择子级查看对应分区数据；切换后所有指标、地图撒点和右侧排名同步刷新。",
+          "details": "点击蓝色节点选择框展开弹层，顶部显示「区域」标签，下方支持「搜索用能节点」关键词模糊过滤，树形展示东莞空港中心及下属地块与建筑/堆场节点，点击任意节点切换全页统计视角并收起弹层。",
           "source": "ai",
           "status": "generated"
         },
         {
-          "title": "展示用能指标与同比",
-          "priority": "P0",
-          "details": "展示累计能源费、累计能耗量、电费、自来水费、累计碳排放五项指标，每项展示当前值与同比变化方向与百分比。",
-          "source": "ai",
-          "status": "generated"
-        },
-        {
-          "title": "全局统一时间粒度切换",
-          "priority": "P0",
-          "details": "页面仅在顶部悬浮工具栏提供唯一的「本日/本月/本年」时间过滤，全页面共用同一时间状态；切换后所有用能指标、碳排放进度、右侧排名同步刷新。",
-          "source": "ai",
-          "status": "generated"
-        },
-        {
-          "title": "碳管理目标进度",
+          "title": "区域与租户数量概览",
           "priority": "P1",
-          "details": "根据当前范围下碳排放值与目标值对比展示百分比进度；超过 90% 显示红色告警，70%-90% 显示橙色提醒，70% 以下为正常色。",
+          "details": "节点选择框下方左右分布展示「区域 N个」与「租户 N家」，移除制造场景下的「产业」统计项。",
           "source": "ai",
           "status": "generated"
         }
       ],
       "fields": [
         {
-          "name": "energyCost",
-          "label": "累计能源费",
-          "type": "number",
-          "required": false,
-          "description": "当前范围下园区累计能源费用（含电费、自来水费等），单位万元；带同比百分比。",
+          "name": "selectedNodeId",
+          "label": "当前用能节点",
+          "type": "string",
+          "required": true,
+          "description": "当前选中的园区/区域节点标识，默认选中「东莞空港中心」。",
           "source": "ai",
           "status": "generated"
         },
         {
-          "name": "energyQuantity",
-          "label": "累计能耗量",
+          "name": "regionCount",
+          "label": "区域数",
           "type": "number",
           "required": false,
-          "description": "当前范围下园区累计能耗量，单位 kgce；带同比百分比。",
+          "description": "当前节点下包含的用能区域/功能区数量，单位：个。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "tenantCount",
+          "label": "租户数",
+          "type": "number",
+          "required": false,
+          "description": "当前节点下入驻的用能租户数量，单位：家。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "rules": [
+        "默认选中根节点「东莞空港中心」。",
+        "切换节点后，实时监控、预算进度、成本趋势、对比分析、碳管理进度及区域/租户排名均同步按所选节点刷新，排名列表页码归 1。"
+      ],
+      "ruleImages": [],
+      "interactions": [
+        {
+          "trigger": "点击蓝色用能节点框",
+          "action": "展开/收起节点选择弹层",
+          "description": "弹层支持关键词搜索过滤树节点。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "点击树节点",
+          "action": "切换当前用能节点",
+          "description": "更新顶部选中名称、刷新全页统计数据并自动关闭弹层。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "source": "ai",
+      "status": "generated"
+    },
+    {
+      "id": "ew-budget-progress",
+      "title": "进度分析与成本排名",
+      "purpose": "跟踪当前周期电、水合计能源费用预算执行进度，并按区域或租户维度呈现成本排名。",
+      "summary": "位于左侧下方卡片，上半区提供本日/本月/本年切换、150px 环形预算进度图及实际/预算金额汇总框；下半区提供「区域成本排名 / 租户成本排名」页签、4 列表格与底部分页。",
+      "requirements": [
+        {
+          "title": "预算进度环形图",
+          "priority": "P0",
+          "details": "顶部支持独立切换本日/本月/本年（默认本月），居中展示环形进度条（预算执行率 ≥90% 时以红色预警展示），下方展示「实际费用万元 / 预算费用万元」。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "title": "区域/租户成本排名切换",
+          "priority": "P0",
+          "details": "支持在「区域成本排名」和「租户成本排名」之间切换，列表列为「排名、区域名称/租户名称、费用(万元)、占比」，前三名以彩色序号标识，底部支持翻页。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "fields": [
+        {
+          "name": "budgetPercent",
+          "label": "预算进度百分比",
+          "type": "number",
+          "required": false,
+          "description": "当前时间粒度下已发生电费与水费合计占预算总额的百分比。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "budgetActual",
+          "label": "已发生费用",
+          "type": "number",
+          "required": false,
+          "description": "当前周期实际电费与水费合计，单位：万元。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "budgetTarget",
+          "label": "预算总费用",
+          "type": "number",
+          "required": false,
+          "description": "当前周期水电费用预算定额，单位：万元。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "rules": [
+        "进度分析的「本日 / 本月 / 本年」为本卡片独立筛选器，默认选中「本月」。",
+        "切换「区域成本排名 / 租户成本排名」页签时，第二列表头同步在「区域名称」与「租户名称」间切换，并重置分页至第 1 页。",
+        "选中建筑/堆场等叶子节点时，区域成本排名自动下钻展示该区域下属用能功能区（如冷链作业区、物流作业区等）。"
+      ],
+      "ruleImages": [],
+      "interactions": [
+        {
+          "trigger": "切换本日/本月/本年",
+          "action": "刷新预算进度与成本排名",
+          "description": "按所选周期刷新本卡数据。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "切换成本排名页签",
+          "action": "切换区域/租户口径",
+          "description": "切换表头及对应排名列表。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "source": "ai",
+      "status": "generated"
+    },
+    {
+      "id": "ew-realtime-monitor",
+      "title": "用能实时监控",
+      "purpose": "聚焦物流园区电、水两类能源，集中展示 6 项核心费用、用量与碳排指标及同比变化。",
+      "summary": "右侧顶部通栏卡片，头部提供本日/本月/本年切换；主体为 3 列 × 2 行共 6 张径向渐变指标卡，第一行为费用维度（累计能源费、电费、水费），第二行为用量与碳排维度（累计用电量、累计用水量、累计碳排放）。",
+      "requirements": [
+        {
+          "title": "物流园区 6 项核心指标 3×2 网格",
+          "priority": "P0",
+          "details": "彻底移除压缩空气费、光伏用量、单台能源费、万元产值能耗与万元产值减排，精简重构为 6 项物流园区水电核心指标：累计能源费（万元）、电费（万元）、水费（万元）、累计用电量（万kWh）、累计用水量（万m³）、累计碳排放（tCO₂）。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "title": "同比增长与节能色标语义",
+          "priority": "P1",
+          "details": "右侧展示同比变化百分比及方向箭头：用能/费用同比上升标红警示，同比下降标绿表示节能降费。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "fields": [
+        {
+          "name": "totalCost",
+          "label": "累计能源费",
+          "type": "number",
+          "required": false,
+          "description": "电费与水费合计金额，单位：万元。",
           "source": "ai",
           "status": "generated"
         },
@@ -68,75 +194,57 @@
           "label": "电费",
           "type": "number",
           "required": false,
-          "description": "当前范围下电表读数累计折算电费，单位万元；带同比百分比。",
+          "description": "当前周期累计电费，单位：万元。",
           "source": "ai",
           "status": "generated"
         },
         {
           "name": "waterCost",
-          "label": "自来水费",
+          "label": "水费",
           "type": "number",
           "required": false,
-          "description": "当前范围下水表读数累计折算水费，单位万元；带同比百分比。",
+          "description": "当前周期累计水费，单位：万元。",
           "source": "ai",
           "status": "generated"
         },
         {
-          "name": "carbon",
+          "name": "electricUsage",
+          "label": "累计用电量",
+          "type": "number",
+          "required": false,
+          "description": "当前周期累计用电量，单位：万kWh。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "waterUsage",
+          "label": "累计用水量",
+          "type": "number",
+          "required": false,
+          "description": "当前周期累计用水量，单位：万m³。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "totalCarbon",
           "label": "累计碳排放",
           "type": "number",
           "required": false,
-          "description": "按当前范围下电、水能耗折算的累计碳排放当量，单位 tCO₂。",
-          "source": "ai",
-          "status": "generated"
-        },
-        {
-          "name": "carbonTarget",
-          "label": "碳排放目标",
-          "type": "number",
-          "required": false,
-          "description": "园区当前范围下的碳排放预算上限，单位 tCO₂；用于碳管理进度计算。",
-          "source": "ai",
-          "status": "generated"
-        },
-        {
-          "name": "parkStats",
-          "label": "园区/租户统计",
-          "type": "object",
-          "required": false,
-          "description": "当前园区下的园区数、租户数两项基础统计。",
+          "description": "当前周期按电、水用量折算的累计碳排放量，单位：tCO₂。",
           "source": "ai",
           "status": "generated"
         }
       ],
       "rules": [
-        "时间粒度切换（本日/本月/本年）联动所有 5 项用能指标、碳排放、碳管理进度与右侧排名。",
-        "同比为 0 时不展示同比提示；同比为负（节省）以绿色显示，同比为正（增长）以红色显示。",
-        "碳排放百分比 = 累计碳排放 / 目标 × 100%；超过 100% 时进度条置顶为 100%，并以红色告警提示。",
-        "级联选择器中可选择父级东莞空港中心或子级主地块、码头；选中后自动关闭面板。",
-        "级联选项仅展示园区名称，不展示表计数量等附加信息。",
-        "切换园区后地图自动清除当前选中表计。"
+        "累计能源费恒等于电费与水费之和。",
+        "切换本日/本月/本年仅影响本卡片统计周期，不影响其他卡片周期选择。"
       ],
       "ruleImages": [],
       "interactions": [
         {
-          "trigger": "点击级联选择器",
-          "action": "展开/收起园区层级面板",
-          "description": "点击展开级联面板，可查看东莞空港中心（父级）下的主地块、码头选项，点击选项或再次点击可收起。",
-          "source": "ai",
-          "status": "generated"
-        },
-        {
-          "trigger": "选择园区",
-          "action": "切换全部指标",
-          "description": "选择父级东莞空港中心或子级主地块/码头后，用能指标、碳排放进度、地图撒点和排名同步刷新。",
-          "source": "ai",
-          "status": "generated"
-        },
-        {
-          "trigger": "切换时间粒度",
-          "action": "联动刷新指标",
-          "description": "本日/本月/本年切换会刷新左侧全部指标、碳排放进度、右侧排名，并在地图上高亮时间范围提示。",
+          "trigger": "切换本日/本月/本年",
+          "action": "刷新 6 项核心指标数据",
+          "description": "按所选周期重新计算费用、用量、碳排及同比。",
           "source": "ai",
           "status": "generated"
         }
@@ -145,158 +253,155 @@
       "status": "generated"
     },
     {
-      "id": "ew-map",
-      "title": "全屏地图表计撒点",
-      "purpose": "在全屏铺满的园区地图上按实际位置撒点展示电表、水表的采集状态与最新读数，辅助快速定位异常表计和定位巡检。",
-      "summary": "地图铺满整个屏幕作为底图，将电表（⚡ 图标）和水表（💧 图标）按实际位置撒点；在线表计使用主色并附带脉冲动画，离线表计使用灰色虚线样式；点击任意撒点弹出信息卡展示名称、编号、位置、最新读数、上报时间、采集状态。左右两侧以浮动面板形式悬浮在地图之上。",
+      "id": "ew-cost-trend",
+      "title": "用能成本趋势分析",
+      "purpose": "按区域、能源类型（全部/电费/水费）与时间维度查看能源费用与碳排放量的历史趋势。",
+      "summary": "中间上部卡片，提供「区域」「能源（全部/电费/水费）」「时间粒度（日/月/年/时）+ 日期范围」筛选与「查询 / 重置」按钮；下方为双 Y 轴柱线组合图（左轴能源费用柱图、右轴碳排放量折线图），悬浮显示总费用、电费、水费与碳排放量明细。",
       "requirements": [
         {
-          "title": "电表/水表 撒点展示",
+          "title": "区域与水电能源筛选",
           "priority": "P0",
-          "details": "在地图上按实际空间位置展示当前园区下所有电表（EM-xxx）与水表（WM-xxx），电表图标为蓝色⚡，水表图标为青色水滴样式。",
+          "details": "支持按区域、能源类型（全部/电费/水费）及日/月/年/时粒度查询趋势，点击「查询」刷新图表，点击「重置」恢复默认条件。",
           "source": "ai",
           "status": "generated"
         },
         {
-          "title": "在线 / 离线视觉区分",
+          "title": "双轴柱线组合图与水电细分提示",
           "priority": "P0",
-          "details": "在线表计使用主色实心圆点 + 脉冲环动画；离线表计使用灰色填充 + 虚线边框 + 斜线标签；图例同步说明。",
-          "source": "ai",
-          "status": "generated"
-        },
-        {
-          "title": "撒点点击查看信息",
-          "priority": "P0",
-          "details": "点击撒点弹出信息卡，展示名称、编号、位置、最新读数、上报时间、采集状态（在线/离线）。",
-          "source": "ai",
-          "status": "generated"
-        },
-        {
-          "title": "表计类型筛选",
-          "priority": "P1",
-          "details": "支持在顶部悬浮工具栏切换「全部 / 电表 / 水表」筛选撒点；切换后地图撒点与图例同步刷新。",
-          "source": "ai",
-          "status": "generated"
-        },
-        {
-          "title": "图例说明",
-          "priority": "P1",
-          "details": "地图右下角展示电表在线/离线、水表在线/离线四种状态的图例，方便业务人员快速识别。",
+          "details": "左 Y 轴单位(万元)以蓝色圆角渐变柱状图展示实际费用，右 Y 轴单位(tCO₂)以橙色折线展示碳排放量；鼠标悬停柱体区域弹出能源总费、电费、水费及碳排放量明细。",
           "source": "ai",
           "status": "generated"
         }
       ],
       "fields": [
         {
-          "name": "meterCode",
-          "label": "表计编号",
-          "type": "string",
-          "required": true,
-          "description": "表计在地图撒点上显示的编号，例如 EM-001 / WM-001。",
+          "name": "region",
+          "label": "区域",
+          "type": "select",
+          "required": false,
+          "description": "筛选目标园区或区域，默认「全部」。",
           "source": "ai",
           "status": "generated"
         },
         {
-          "name": "meterName",
-          "label": "表计名称",
-          "type": "string",
-          "required": true,
-          "description": "表计的业务名称，例如「一期总进线计量点」「CT楼1F水表井」。",
+          "name": "energyType",
+          "label": "能源",
+          "type": "select",
+          "required": false,
+          "description": "筛选能源类型：全部 / 电费 / 水费，默认「全部」。",
           "source": "ai",
           "status": "generated"
         },
         {
-          "name": "meterKind",
-          "label": "表计类型",
+          "name": "granularity",
+          "label": "时间粒度",
           "type": "select",
           "required": true,
-          "description": "表计类型，可为电表 (electric) 或水表 (water)。",
+          "description": "统计维度：日 / 月 / 年 / 时，默认「日」。",
           "source": "ai",
           "status": "generated"
         },
         {
-          "name": "meterLocation",
-          "label": "安装位置",
-          "type": "string",
+          "name": "dateRange",
+          "label": "起止日期",
+          "type": "daterange",
           "required": true,
-          "description": "表计的空间安装位置，例如「CT 楼 1F 东区强电箱」「码头作业区 冷链区给水井」。",
+          "description": "查询起止时间范围，默认当月 1 日至当日。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "rules": [
+        "默认按日数据与用能实时监控当月电费、水费总额保持一致。",
+        "单独筛选「电费」或「水费」时，左 Y 轴量程自动按所选能源量级自适应缩放。"
+      ],
+      "ruleImages": [],
+      "interactions": [
+        {
+          "trigger": "点击查询/重置",
+          "action": "刷新或恢复趋势图",
+          "description": "应用当前区域、能源与粒度筛选条件更新图表。",
           "source": "ai",
           "status": "generated"
         },
         {
-          "name": "leftPercent",
-          "label": "地图坐标 left",
-          "type": "number",
-          "required": true,
-          "description": "撒点相对地图容器的水平位置百分比，0~100。",
+          "trigger": "悬停图表柱体",
+          "action": "展示悬浮明细卡",
+          "description": "高亮当前时间列并展示总费、电费、水费与碳排放量。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "source": "ai",
+      "status": "generated"
+    },
+    {
+      "id": "ew-usage-compare",
+      "title": "区域/租户用能对比分析",
+      "purpose": "替代原制造场景的「单台能耗对比分析」，按区域或租户维度横向对比水电费用与用量水平及同期变化。",
+      "summary": "中间下部卡片，头部提供本日/本月/本年切换；筛选栏包含「对比维度（按区域/按租户）」「能源指标（综合费用/电费/水费/用电量/用水量）」「区域名称/租户名称」下拉及「查询 / 重置」按钮；主体以本期/同期分组柱状图叠加均值虚线展示横向对比结果。",
+      "requirements": [
+        {
+          "title": "区域/租户双维度与水电五指标对比",
+          "priority": "P0",
+          "details": "支持按区域或按租户横向对比综合费用、电费、水费、用电量、用水量 5 项指标；切换对比维度时，对象下拉标签与可选项在区域与租户间自动联动切换。",
           "source": "ai",
           "status": "generated"
         },
         {
-          "name": "topPercent",
-          "label": "地图坐标 top",
-          "type": "number",
-          "required": true,
-          "description": "撒点相对地图容器的垂直位置百分比，0~100。",
+          "title": "本期/同期分组柱状图与均值基线",
+          "priority": "P0",
+          "details": "图表同时展示本期柱、同期柱及当前范围均值虚线，悬停提示本期值、同期值、同比变化及电费/水费构成。",
           "source": "ai",
           "status": "generated"
-        },
+        }
+      ],
+      "fields": [
         {
-          "name": "readingValue",
-          "label": "最新读数",
-          "type": "number",
-          "required": false,
-          "description": "表计最新一次上报的累计读数。电表单位 kWh，水表单位 m³。",
-          "source": "ai",
-          "status": "generated"
-        },
-        {
-          "name": "lastReportTime",
-          "label": "上报时间",
-          "type": "datetime",
-          "required": true,
-          "description": "表计最后一次上报数据的时间，格式 YYYY-MM-DD HH:mm:ss。",
-          "source": "ai",
-          "status": "generated"
-        },
-        {
-          "name": "status",
-          "label": "采集状态",
+          "name": "dimension",
+          "label": "对比维度",
           "type": "select",
           "required": true,
-          "description": "表计的当前采集状态，可为在线 (online) 或离线 (offline)。",
+          "description": "对比维度：按区域 / 按租户，默认「按区域」。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "metric",
+          "label": "能源指标",
+          "type": "select",
+          "required": true,
+          "description": "对比指标：综合费用 / 电费 / 水费 / 用电量 / 用水量，默认「综合费用」。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "target",
+          "label": "区域名称/租户名称",
+          "type": "select",
+          "required": false,
+          "description": "指定对比对象或查看全部，默认「全部」。",
           "source": "ai",
           "status": "generated"
         }
       ],
       "rules": [
-        "电表撒点颜色为 #4776e6，水表撒点颜色为 #06b6d4。",
-        "在线表计附带脉冲环动画（@keyframes ew-pulse），离线表计无动画。",
-        "离线表计的图标填充为灰色 (#b4bac4)、边框为虚线样式，鼠标悬浮态不变。",
-        "地图撒点信息卡的位置根据撒点的水平坐标自动判断左右展开方向，避免超出地图边界。",
-        "点击信息卡外部或再次点击同一撒点会关闭信息卡；信息卡关闭按钮也可关闭。",
-        "筛选条件为「全部」时同时显示电表和水表，切换表计类型后图例和撒点同步刷新。"
+        "切换「对比维度」时自动将对象下拉重置为「全部」，并同步更新前置标签文案与候选列表。",
+        "按租户对比全部时默认展示用能最高的 Top 6 租户，保证图表清晰可读。"
       ],
       "ruleImages": [],
       "interactions": [
         {
-          "trigger": "点击撒点",
-          "action": "弹出表计信息卡",
-          "description": "在撒点弹出信息卡，展示名称、编号、位置、最新读数、上报时间、采集状态。",
+          "trigger": "切换对比维度或能源指标",
+          "action": "联动更新对象选项并点击查询刷新对比图",
+          "description": "动态更新图表单位、图例、柱状对比与均值线。",
           "source": "ai",
           "status": "generated"
         },
         {
-          "trigger": "再次点击同一撒点",
-          "action": "关闭信息卡",
-          "description": "再次点击已选中的撒点会关闭当前信息卡。",
-          "source": "ai",
-          "status": "generated"
-        },
-        {
-          "trigger": "切换表计筛选",
-          "action": "刷新撒点",
-          "description": "点击「全部 / 电表 / 水表」切换撒点显示范围；切换后已选中的信息卡自动关闭。",
+          "trigger": "悬停对比柱体",
+          "action": "展示本期/同期/同比与水电构成提示",
+          "description": "辅助识别高耗能区域或异常增长租户。",
           "source": "ai",
           "status": "generated"
         }
@@ -305,139 +410,64 @@
       "status": "generated"
     },
     {
-      "id": "ew-cost-ranking",
-      "title": "成本排名（园区 / 租户）",
-      "purpose": "横向对比当前时间范围内各园区、租户的成本金额与占比，定位高成本来源。",
-      "summary": "右侧栏顶部展示成本排名组件；支持园区/租户两个 Tab 切换，每个 Tab 内按费用金额从高到低展示名称、费用（万元）和占比，并附迷你进度条。",
+      "id": "ew-carbon-progress",
+      "title": "碳管理进度与能耗排名",
+      "purpose": "跟踪物流园区碳排放与综合能耗定额达成进度，并按区域或租户展示综合能耗排名。",
+      "summary": "位于右下角 280px 卡片，上半区提供本日/本月/本年切换及「碳排放」「能耗定额」两条进度条（已移除万元产值减排）；下半区提供「区域能耗排名 / 租户能耗排名」页签、3 列表格（排名、区域/租户名称、能耗万kgce）与底部分页。",
       "requirements": [
         {
-          "title": "园区 / 租户 成本排名 Tab 切换",
+          "title": "碳排放与能耗定额双进度条",
           "priority": "P0",
-          "details": "成本排名模块支持在「园区成本」和「租户成本」两个 Tab 间切换；当前 Tab 切换会保留园区的当前时间粒度。",
+          "details": "顶部支持独立切换本日/本月/本年（默认本月），依次展示「碳排放 (当前值 / 配额 tCO₂)」与「能耗定额 (当前值 / 定额 万kgce)」两条进度条及完成率，达到 90% 及以上自动变红预警。",
           "source": "ai",
           "status": "generated"
         },
         {
-          "title": "园区成本排名展示",
-          "priority": "P1",
-          "details": "按园区维度展示当前时间粒度下的累计能源费用、占比；前三名使用高亮徽章。",
-          "source": "ai",
-          "status": "generated"
-        },
-        {
-          "title": "租户成本排名展示",
-          "priority": "P1",
-          "details": "按租户维度展示当前时间粒度下的累计能源费用、占比；前三名使用高亮徽章。",
+          "title": "区域/租户能耗排名切换",
+          "priority": "P0",
+          "details": "支持在「区域能耗排名」与「租户能耗排名」页签间切换，列表列为「排名、区域名称/租户名称、能耗(万kgce)」，支持分页浏览。",
           "source": "ai",
           "status": "generated"
         }
       ],
       "fields": [
         {
-          "name": "rankName",
-          "label": "排名主体名称",
-          "type": "string",
-          "required": true,
-          "description": "园区或租户的展示名称。",
+          "name": "emissionValue",
+          "label": "碳排放量",
+          "type": "number",
+          "required": false,
+          "description": "当前周期累计碳排放量及对应配额，单位：tCO₂。",
           "source": "ai",
           "status": "generated"
         },
         {
-          "name": "rankCost",
-          "label": "费用",
+          "name": "energyValue",
+          "label": "综合能耗定额",
           "type": "number",
-          "required": true,
-          "description": "当前时间粒度下的能源费用合计，单位万元。",
-          "source": "ai",
-          "status": "generated"
-        },
-        {
-          "name": "rankRatio",
-          "label": "占比",
-          "type": "number",
-          "required": true,
-          "description": "该主体在当前时间粒度下的能源费用占整体的比例，百分比。",
+          "required": false,
+          "description": "当前周期综合能耗折标煤及对应定额，单位：万kgce。",
           "source": "ai",
           "status": "generated"
         }
       ],
       "rules": [
-        "成本排名按费用从高到低展示，第一名标记为前 3 名高亮。",
-        "占比进度条颜色按 0-25% 蓝色、25-40% 橙色、≥40% 红色显示。",
-        "Tab 切换不改变左侧指标和地图数据。",
-        "时间粒度（本日/本月/本年）切换会刷新成本排名数据，园区和租户 Tab 共用时间粒度。"
+        "碳管理进度的「本日 / 本月 / 本年」为本卡片独立筛选器，默认选中「本月」。",
+        "已移除「万元产值减排」指标，以「能耗定额」替代支撑物流园区能效管控。",
+        "切换「区域能耗排名 / 租户能耗排名」页签时，第二列表头同步在「区域名称」与「租户名称」间切换，并重置分页至第 1 页。"
       ],
       "ruleImages": [],
       "interactions": [
         {
-          "trigger": "切换 Tab",
-          "action": "切换园区 / 租户视图",
-          "description": "在「园区成本」和「租户成本」之间切换展示。",
+          "trigger": "切换本日/本月/本年",
+          "action": "刷新碳管理进度与能耗排名",
+          "description": "按所选周期更新碳排放、能耗定额进度条及排名数据。",
           "source": "ai",
           "status": "generated"
         },
         {
-          "trigger": "悬停表格行",
-          "action": "高亮行",
-          "description": "鼠标悬停表格行时高亮背景便于查看。",
-          "source": "ai",
-          "status": "generated"
-        }
-      ],
-      "source": "ai",
-      "status": "generated"
-    },
-    {
-      "id": "ew-energy-ranking",
-      "title": "能耗排名（园区 / 租户）",
-      "purpose": "横向对比当前时间范围内各园区、租户的能耗当量，定位高能耗来源。",
-      "summary": "右侧栏下部展示能耗排名组件；支持园区/租户两个 Tab 切换，根据当前时间粒度展示 kgce 或 万 kgce。",
-      "requirements": [
-        {
-          "title": "园区 / 租户 能耗排名 Tab 切换",
-          "priority": "P0",
-          "details": "能耗排名模块支持园区 / 租户 Tab 切换，与成本排名 Tab 互相独立。",
-          "source": "ai",
-          "status": "generated"
-        },
-        {
-          "title": "时间粒度联动单位",
-          "priority": "P1",
-          "details": "本年粒度下展示「万 kgce」，本月与本日展示「kgce」，列名动态切换。",
-          "source": "ai",
-          "status": "generated"
-        }
-      ],
-      "fields": [
-        {
-          "name": "rankName",
-          "label": "排名主体名称",
-          "type": "string",
-          "required": true,
-          "description": "园区或租户的展示名称。",
-          "source": "ai",
-          "status": "generated"
-        },
-        {
-          "name": "rankQuantity",
-          "label": "能耗量",
-          "type": "number",
-          "required": true,
-          "description": "当前时间粒度下的能耗合计，本年单位为「万 kgce」，其他粒度为「kgce」。",
-          "source": "ai",
-          "status": "generated"
-        }
-      ],
-      "rules": [
-        "能耗排名按能耗量从高到低展示，前三名高亮徽章。",
-        "时间粒度切换会刷新园区和租户两 Tab 的数据，单位随粒度自动变化。"
-      ],
-      "ruleImages": [],
-      "interactions": [
-        {
-          "trigger": "切换 Tab",
-          "action": "切换园区 / 租户视图",
-          "description": "在「园区能耗」和「租户能耗」之间切换展示。",
+          "trigger": "切换能耗排名页签",
+          "action": "切换区域/租户口径",
+          "description": "切换表头及对应能耗排名列表。",
           "source": "ai",
           "status": "generated"
         }

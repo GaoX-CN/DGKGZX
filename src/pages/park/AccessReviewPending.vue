@@ -174,18 +174,20 @@
     <el-dialog
       v-model="batchVisible"
       title="批量审核"
-      width="680px"
+      width="960px"
       top="10vh"
       :close-on-click-modal="false"
     >
       <el-table :data="selection" border stripe size="small" max-height="280">
         <el-table-column type="index" label="序号" width="52" align="center" />
         <el-table-column prop="personName" label="被授权人员" width="110" show-overflow-tooltip />
-        <el-table-column prop="orgPath" label="所属机构" min-width="190" show-overflow-tooltip />
+        <el-table-column prop="orgPath" label="所属机构" min-width="160" show-overflow-tooltip />
+        <el-table-column prop="weekdayText" label="开放周期" width="130" show-overflow-tooltip />
         <el-table-column label="开放时段" width="132" show-overflow-tooltip>
           <template #default="{ row }">{{ row.timeText }}</template>
         </el-table-column>
-        <el-table-column prop="gateCount" label="门禁点位数" width="104" align="center" />
+        <el-table-column prop="validText" label="授权有效期" width="170" show-overflow-tooltip />
+        <el-table-column prop="gateCount" label="门禁点位数" width="96" align="center" />
       </el-table>
 
       <div class="arp-section-title">审核意见</div>
@@ -249,6 +251,10 @@ interface ReviewRow {
   gateCount: number
   /** 列表用：全部门禁时段一致则直接显示，否则显示首段与段数 */
   timeText: string
+  /** 开放周期（生效星期），审核单级一致 */
+  weekdayText: string
+  /** 授权有效期，审核单级一致 */
+  validText: string
   submittedBy: string
   submittedAt: string
   state: ReviewState
@@ -325,7 +331,9 @@ function toRow(order: ReviewOrder): ReviewRow {
     gates,
     gatePreviewIds: order.gateIds.slice(0, 2),
     gateCount: gates.length,
+    weekdayText,
     timeText: slotText,
+    validText,
     submittedBy: order.submittedBy,
     submittedAt: order.submittedAt,
     state: order.state,

@@ -1,0 +1,475 @@
+{
+  "pageName": "PersonnelGroup",
+  "pageId": "PersonnelGroup",
+  "version": "1.3.1",
+  "lastUpdated": "2026-12-16T09:13:00.000Z",
+  "intent": {
+    "type": "manage",
+    "summary": "维护园区人员分组及分组成员清单，并与门禁授权配置及通行权限开通状态联动校验，避免误删已配置授权的分组或无感知关闭成员通行权限。"
+  },
+  "overview": "人员分组页面用于管理园区人员分组，支持按分组名称、分组成员、创建人、创建时间组合查询，并展示分组在「门禁授权配置」中的配置状态（已配置/未配置）。已配置门禁授权的分组在删除或批量删除时需拦截提示先解除配置；编辑分组时展示后端返回的成员通行权限开通状态，删除已开通权限的成员时提示其因人员组配置获得的那部分通行权限将被自动关闭。",
+  "modules": [
+    {
+      "id": "pg-search",
+      "title": "搜索栏",
+      "purpose": "按分组名称、分组成员、创建人及创建时间范围快速筛选人员分组。",
+      "summary": "提供 4 个查询条件（分组名称、分组成员、创建人、创建时间起止日期）以及查询、重置按钮。",
+      "requirements": [
+        {
+          "title": "多条件组合检索",
+          "priority": "P0",
+          "details": "支持按分组名称、分组成员（姓名或工号）、创建人模糊查询，并支持按创建时间起止日期范围筛选，多条件之间为且关系。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "fields": [
+        {
+          "name": "groupName",
+          "label": "分组名称",
+          "type": "文本",
+          "required": false,
+          "description": "按分组名称模糊匹配。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "memberName",
+          "label": "分组成员",
+          "type": "文本",
+          "required": false,
+          "description": "按分组成员姓名或工号模糊匹配。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "creator",
+          "label": "创建人",
+          "type": "文本",
+          "required": false,
+          "description": "按创建人名称模糊匹配。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "createdRange",
+          "label": "创建时间",
+          "type": "日期范围",
+          "required": false,
+          "description": "按创建时间起止日期（含边界）筛选。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "rules": [
+        "四个筛选条件可单独或组合使用，结果需同时满足所有已填条件。",
+        "点击「查询」或「重置」后自动回到第 1 页。"
+      ],
+      "ruleImages": [],
+      "interactions": [
+        {
+          "trigger": "点击查询 / 输入框回车",
+          "action": "执行筛选",
+          "description": "按当前筛选条件刷新人员分组列表。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "点击重置",
+          "action": "清空查询条件",
+          "description": "清空全部搜索输入与日期范围，恢复展示全部分组数据。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "source": "ai",
+      "status": "generated"
+    },
+    {
+      "id": "pg-actions",
+      "title": "操作栏",
+      "purpose": "提供新增分组、批量删除及多选状态管理。",
+      "summary": "包含「新增」「批量删除」按钮，以及「已选 N 项」计数与「清空」快捷操作。",
+      "requirements": [
+        {
+          "title": "新增与批量删除入口",
+          "priority": "P0",
+          "details": "点击「新增」打开右侧新增抽屉；勾选列表记录后可点击「批量删除」二次确认删除，或点击「清空」取消勾选。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "fields": [],
+      "rules": [
+        "未勾选任何分组点击「批量删除」时提示请先选择需要删除的数据。",
+        "跨页勾选状态保留，点击「清空」清除全部已选项。",
+        "批量删除时若所选分组中包含「已配置」门禁授权的分组，拦截删除并提示先在「门禁授权配置」中解除配置后再删除。"
+      ],
+      "ruleImages": [],
+      "interactions": [
+        {
+          "trigger": "点击新增",
+          "action": "打开新增抽屉",
+          "description": "从右侧弹出新增人员分组抽屉，表单初始化为空。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "点击批量删除",
+          "action": "校验配置状态并批量删除",
+          "description": "先校验所选分组是否已在门禁授权配置中被配置：若有已配置分组则弹窗阻断提示需先解除配置；全部未配置时弹出二次确认框，确认后移除所选分组并清空勾选。",
+          "source": "user",
+          "status": "updated"
+        }
+      ],
+      "source": "ai",
+      "status": "generated"
+    },
+    {
+      "id": "pg-table",
+      "title": "人员分组列表",
+      "purpose": "展示所有人员分组的基本信息、成员汇总及行级操作。",
+      "summary": "表格包含勾选框、序号、分组名称、分组成员、门禁授权配置、创建人、创建部门、创建时间与操作列（查看、编辑、删除），底部提供分页。",
+      "requirements": [
+        {
+          "title": "分组数据展示与分页",
+          "priority": "P0",
+          "details": "以表格形式展示人员分组，分组成员以顿号「、」拼接展示，支持每页 10/20/50/100 条切换及页码跳转。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "title": "门禁授权配置状态标识与删除拦截",
+          "priority": "P0",
+          "details": "列表新增「门禁授权配置」字段，标识该人员组是否已在门禁授权配置中被配置（已配置/未配置）；若已被配置，删除（含单条删除与批量删除）时阻止删除并提示需先解除门禁授权配置后才可删除。",
+          "source": "user",
+          "status": "updated"
+        }
+      ],
+      "fields": [
+        {
+          "name": "index",
+          "label": "序号",
+          "type": "序号",
+          "required": false,
+          "description": "按分页连续递增的展示序号。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "groupName",
+          "label": "分组名称",
+          "type": "文本",
+          "required": true,
+          "description": "人员分组名称。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "members",
+          "label": "分组成员",
+          "type": "文本",
+          "required": true,
+          "description": "组内全部成员姓名，以「、」连接展示。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "isAccessGrantConfigured",
+          "label": "门禁授权配置",
+          "type": "标签",
+          "required": false,
+          "description": "后端返回该人员组是否在「门禁授权配置」中被配置，展示「已配置」或「未配置」。",
+          "source": "user",
+          "status": "updated"
+        },
+        {
+          "name": "creator",
+          "label": "创建人",
+          "type": "文本",
+          "required": false,
+          "description": "创建该分组的账号名称。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "creatorDept",
+          "label": "创建部门",
+          "type": "文本",
+          "required": false,
+          "description": "创建人所属部门全路径，层级间以「/」分隔（如「物业公司/行政部」、「物业公司/运维部/机电一班」），超宽时省略展示并支持悬停查看完整路径。",
+          "source": "user",
+          "status": "updated"
+        },
+        {
+          "name": "createdAt",
+          "label": "创建时间",
+          "type": "时间",
+          "required": false,
+          "description": "分组创建时间，格式 YYYY-MM-DD HH:mm:ss。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "rules": [
+        "删除前先校验「门禁授权配置」状态：若为「已配置」，弹窗提示“需先在「门禁授权配置」中解除配置后再删除”，不允许直接删除。",
+        "「未配置」的分组在删除前必须经过二次确认弹窗。"
+      ],
+      "ruleImages": [],
+      "interactions": [
+        {
+          "trigger": "点击查看",
+          "action": "打开详情抽屉",
+          "description": "只读展示分组名称、门禁授权配置状态、创建部门全路径及成员明细表（含通行权限状态）。",
+          "source": "user",
+          "status": "updated"
+        },
+        {
+          "trigger": "点击编辑",
+          "action": "打开编辑抽屉",
+          "description": "回显当前分组名称和分组成员列表（含后端返回的成员通行权限开通状态）供修改。",
+          "source": "user",
+          "status": "updated"
+        },
+        {
+          "trigger": "点击删除",
+          "action": "校验配置状态并删除分组",
+          "description": "若该分组已在门禁授权配置中被配置，阻断删除并提示先解除配置；未配置时经二次确认后从列表中删除。",
+          "source": "user",
+          "status": "updated"
+        }
+      ],
+      "source": "ai",
+      "status": "generated"
+    },
+    {
+      "id": "pg-form",
+      "title": "新增/编辑分组抽屉",
+      "purpose": "新建或修改人员分组的名称及其成员列表。",
+      "summary": "右侧抽屉形式，包含必填的分组名称输入框和分组成员维护区（新增、批量删除、已选计数、清空及成员表格）；编辑模式下成员表格额外展示后端返回的「通行权限」状态列。",
+      "requirements": [
+        {
+          "title": "分组信息与成员维护",
+          "priority": "P0",
+          "details": "分组名称与分组成员均为必填项；抽屉内支持打开「添加成员」弹窗追加成员，支持单行删除和批量删除成员。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "title": "编辑时移除已开通权限成员的风险提示",
+          "priority": "P0",
+          "details": "编辑人员组时，后端返回组内各成员是否已开通通行权限；若成员已开通权限，在单行删除、批量删除或在添加成员弹窗中移除该成员时，需弹窗提示：若删除，其因人员组配置的那部分通行权限也会被自动关闭，用户确认后方可移除。",
+          "source": "user",
+          "status": "updated"
+        }
+      ],
+      "fields": [
+        {
+          "name": "groupName",
+          "label": "分组名称",
+          "type": "文本",
+          "required": true,
+          "description": "必填，不可与已有分组重名。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "members",
+          "label": "分组成员",
+          "type": "人员列表",
+          "required": true,
+          "description": "至少包含 1 名人员，表格展示人员名称、人员工号、所属部门（全路径）、通行权限（仅编辑模式展示，取自后端返回的「已开通/未开通」）及删除操作。",
+          "source": "user",
+          "status": "updated"
+        }
+      ],
+      "rules": [
+        "分组名称不能为空且不能与其他分组重复。",
+        "分组成员至少选择 1 人方可提交保存。",
+        "编辑人员组时，若待删除的成员（单删、批量删除或弹窗移除）后端返回已开通通行权限，必须弹出二次确认提示告知其因人员组配置的那部分通行权限会被自动关闭。",
+        "编辑保存时若存在被移除的已开通权限成员，成功提示中同步反馈相关成员由人员组获得的通行权限将自动关闭。"
+      ],
+      "ruleImages": [],
+      "interactions": [
+        {
+          "trigger": "点击分组成员区「新增」",
+          "action": "打开添加成员弹窗",
+          "description": "带入当前已选成员，支持勾选追加或移除。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "点击确定",
+          "action": "校验并保存",
+          "description": "校验通过后保存新增或修改结果并关闭抽屉。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "source": "ai",
+      "status": "generated"
+    },
+    {
+      "id": "pg-detail",
+      "title": "详情抽屉",
+      "purpose": "只读查看人员分组的名称和成员工号明细。",
+      "summary": "右侧抽屉展示「分组名称」、「门禁授权配置」状态、「创建部门」全路径及「人员分组」只读表格（人员名称、人员工号、所属部门、通行权限），底部提供「返回」按钮。",
+      "requirements": [
+        {
+          "title": "只读展示分组详情",
+          "priority": "P0",
+          "details": "展示分组名称、门禁授权配置状态、创建部门全路径及全部成员的姓名、工号与通行权限状态，无编辑操作，点击「返回」关闭抽屉。",
+          "source": "user",
+          "status": "updated"
+        }
+      ],
+      "fields": [
+        {
+          "name": "groupName",
+          "label": "分组名称",
+          "type": "文本",
+          "required": false,
+          "description": "当前分组名称。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "isAccessGrantConfigured",
+          "label": "门禁授权配置",
+          "type": "标签",
+          "required": false,
+          "description": "当前分组是否已在门禁授权配置中被配置（已配置/未配置）。",
+          "source": "user",
+          "status": "updated"
+        },
+        {
+          "name": "creatorDept",
+          "label": "创建部门",
+          "type": "文本",
+          "required": false,
+          "description": "创建人所属部门全路径，如「物业公司/行政部」。",
+          "source": "user",
+          "status": "updated"
+        },
+        {
+          "name": "members",
+          "label": "人员分组",
+          "type": "只读表格",
+          "required": false,
+          "description": "展示成员的「人员名称」、「人员工号」、「所属部门」与「通行权限」四列。",
+          "source": "user",
+          "status": "updated"
+        }
+      ],
+      "rules": [
+        "详情页仅作只读展示，不可直接编辑。"
+      ],
+      "ruleImages": [],
+      "interactions": [
+        {
+          "trigger": "点击返回 / 关闭图标",
+          "action": "关闭详情抽屉",
+          "description": "返回人员分组列表页。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "source": "ai",
+      "status": "generated"
+    },
+    {
+      "id": "pg-member-picker",
+      "title": "添加成员弹窗",
+      "purpose": "以三栏（部门树 + 待选人员 + 已选人员）穿梭选择的方式按部门快速筛选并添加或移除分组成员。",
+      "summary": "左侧为「按部门筛选」组织树（直接展示顶级组织及其下级部门，不设虚拟「全部部门」层级、不展示节点人数，支持搜索部门，选中上级部门自动包含下级部门人员）；中间为「待选人员列表」（带全选当前筛选结果、项数统计、姓名/工号搜索框及当前部门筛选条，每项展示姓名、工号与所属部门）；右侧为「已选人员列表」（带项数统计、工号、所属部门、通行权限标签及行内移除图标）。工号（如 BA2133048491476590592）与部门名称超长时单行省略截断，悬停展示完整内容。",
+      "requirements": [
+        {
+          "title": "按部门树筛选待选人员",
+          "priority": "P0",
+          "details": "弹窗左侧直接展示实际组织部门树（不包装「全部部门」虚拟根节点，且部门名称右侧不显示人数统计），支持输入部门关键词过滤树节点；点击任意部门节点后，中间待选列表仅展示该部门及其全部下级部门的待选人员（再次点击已选节点或点击「全部/清除」取消筛选），并可与姓名/工号关键词组合筛选。",
+          "source": "user",
+          "status": "updated"
+        },
+        {
+          "title": "即点即选与长文本截断悬停查看",
+          "priority": "P0",
+          "details": "中间列表勾选人员后即时移入右侧已选列表；点击顶部全选框可将当前部门及关键词筛选结果中的全部待选人员一键移入已选列表；右侧点击删除图标即时移回待选列表。长工号（如 BA2133048491476590592）与长部门名称/部门路径在部门树、待选列表、已选列表及抽屉表格中超出宽度时均单行截断省略，悬停 Tooltip 展示完整文本。",
+          "source": "user",
+          "status": "updated"
+        }
+      ],
+      "fields": [
+        {
+          "name": "pickerDeptKeyword",
+          "label": "部门搜索框",
+          "type": "文本",
+          "required": false,
+          "description": "输入部门名称关键词实时过滤左侧组织部门树节点。",
+          "source": "user",
+          "status": "updated"
+        },
+        {
+          "name": "pickerDeptPath",
+          "label": "部门筛选树",
+          "type": "树形选择",
+          "required": false,
+          "description": "直接展示组织部门树，点击选择具体机构/部门/班组节点筛选该部门及全部下级部门待选人员；不展示虚拟「全部部门」层级与人数数字，过长部门名称截断并支持悬停查看完整名称。",
+          "source": "user",
+          "status": "updated"
+        },
+        {
+          "name": "pickerKeyword",
+          "label": "人员搜索框",
+          "type": "文本",
+          "required": false,
+          "description": "输入人员名称或工号实时过滤中间待选人员列表，与所选部门条件叠加生效。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "rules": [
+        "部门树不展示「全部部门」虚拟层级，也不展示每个部门后边的人员数字；再次点击已选中的部门节点或点击「全部」/「清除」可恢复查看全部待选人员。",
+        "部门筛选仅过滤中间「待选人员列表」，不影响右侧「已选人员列表」的完整展示，便于跨部门连续选人。",
+        "选中父级部门（如「物业公司」或「物业公司/运维部」）时，自动包含其下全部子部门与班组的人员。",
+        "真实工号（如 BA2133048491476590592）及部门名称/路径过长时必须单行省略截断，鼠标悬停在截断文本上时通过 Tooltip 查看完整内容。",
+        "点击中间栏顶部全选框仅全选当前筛选结果（所选部门 + 关键词）中的待选人员。",
+        "已在当前分组中的成员打开弹窗时默认回显在右侧「已选人员列表」，不重复出现在中间待选区。",
+        "编辑模式下，右侧「已选人员列表」对已开通通行权限的成员展示「已开通」标签，点击移除图标时弹出确认提示告知其因人员组配置的通行权限将被自动关闭。",
+        "点击「确定」后将右侧已选人员列表同步至新增/编辑抽屉的成员表格；点击「取消」放弃本次选择变更。"
+      ],
+      "ruleImages": [],
+      "interactions": [
+        {
+          "trigger": "点击左侧部门树节点 / 再次点击取消 / 点击「全部」或「清除」",
+          "action": "按部门筛选待选人员",
+          "description": "切换或取消当前部门筛选范围并实时刷新中间待选人员列表与数量统计。",
+          "source": "user",
+          "status": "updated"
+        },
+        {
+          "trigger": "勾选待选人员 / 顶部全选",
+          "action": "移入已选人员列表",
+          "description": "将所选人员移至右侧并实时更新待选与已选项数统计。",
+          "source": "user",
+          "status": "updated"
+        },
+        {
+          "trigger": "点击右侧人员删除图标",
+          "action": "移回待选人员列表",
+          "description": "将人员从已选列表移除并恢复至待选列表（若在当前部门与关键词筛选范围内则立即可见）。",
+          "source": "user",
+          "status": "updated"
+        },
+        {
+          "trigger": "鼠标悬停在截断的工号或部门名称上",
+          "action": "展示完整文本 Tooltip",
+          "description": "当工号（如 BA2133048491476590592）或部门名称/路径超出容器宽度发生截断时，悬停弹出完整内容。",
+          "source": "user",
+          "status": "updated"
+        }
+      ],
+      "source": "user",
+      "status": "updated"
+    }
+  ]
+}
