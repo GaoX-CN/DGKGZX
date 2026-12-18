@@ -102,10 +102,20 @@
       <el-table-column label="车位号" width="110">
         <template #default="{ row }">{{ row.spotNo || '-' }}</template>
       </el-table-column>
-      <el-table-column label="操作" width="170" fixed="right" align="center">
+      <el-table-column label="通行权限" width="105" align="center">
+        <template #default="{ row }">
+          <el-tag
+            size="small"
+            effect="plain"
+            :type="hasPassPermission(row.plate) ? 'success' : 'info'"
+          >
+            {{ hasPassPermission(row.plate) ? '已开通' : '未开通' }}
+          </el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column label="操作" width="120" fixed="right" align="center">
         <template #default="{ row }">
           <el-button link type="primary" size="small" @click="openEdit(row)">编辑</el-button>
-          <el-button link type="primary" size="small" @click="openPermission(row)">权限</el-button>
           <el-button link type="danger" size="small" @click="handleDelete(row)">删除</el-button>
         </template>
       </el-table-column>
@@ -134,7 +144,19 @@
       <el-form ref="formRef" :model="form" :rules="formRules" label-width="88px" label-position="right">
         <div class="vm-form-group">车辆信息</div>
         <el-form-item label="车牌号" prop="plate">
-          <el-input v-model="form.plate" placeholder="请输入" maxlength="100" show-word-limit />
+          <div class="vm-plate-field">
+            <el-input
+              v-model="form.plate"
+              placeholder="请输入"
+              maxlength="100"
+              show-word-limit
+              :disabled="isEditing && editingHasPermission"
+            />
+            <div v-if="isEditing && editingHasPermission" class="vm-plate-lock-tip">
+              <el-icon class="vm-plate-lock-tip__icon"><WarningFilled /></el-icon>
+              <span>当前车辆已开通通行权限，车牌号不可修改；如需变更车牌号，请先在「权限管理」中删除该车辆的通行权限。</span>
+            </div>
+          </div>
         </el-form-item>
         <el-form-item label="姓名" prop="owner">
           <el-input v-model="form.owner" placeholder="请输入" maxlength="100" show-word-limit />
@@ -206,27 +228,6 @@
       </template>
     </el-drawer>
 
-    <!-- 车辆权限 -->
-    <el-drawer v-model="permissionVisible" title="车辆权限" direction="rtl" size="min(720px, 100%)">
-      <el-descriptions :column="1" border class="vm-permission-base">
-        <el-descriptions-item label="车牌号">{{ currentVehicle?.plate || '-' }}</el-descriptions-item>
-        <el-descriptions-item label="姓名">{{ currentVehicle?.owner || '-' }}</el-descriptions-item>
-        <el-descriptions-item label="车辆属性">
-          {{ currentVehicle ? spotPropertyLabel(currentVehicle.property) : '-' }}
-        </el-descriptions-item>
-      </el-descriptions>
-      <div class="vm-permission-title">车辆权限</div>
-      <el-table :data="permissionRows" border stripe style="width: 100%">
-        <el-table-column prop="lotName" label="停车场名称" min-width="180" show-overflow-tooltip />
-        <el-table-column prop="startDate" label="开始时间" width="130" />
-        <el-table-column prop="endDate" label="结束时间" width="130" />
-        <el-table-column prop="remark" label="权限说明" min-width="160" show-overflow-tooltip />
-      </el-table>
-      <template #footer>
-        <el-button @click="permissionVisible = false">关闭</el-button>
-      </template>
-    </el-drawer>
-
     <!-- 导入 -->
     <el-dialog v-model="importVisible" title="导入" width="min(560px, 94vw)" :close-on-click-modal="false">
       <div class="vm-import-tip">
@@ -260,7 +261,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed } from 'vue'
-import { Search, Refresh, Plus, Upload, Download, Delete, UploadFilled } from '@element-plus/icons-vue'
+import { Search, Refresh, Plus, Upload, Download, Delete, UploadFilled, WarningFilled } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules, type UploadFile } from 'element-plus'
 import InteractionNotes from '@/components/common/InteractionNotes.vue'
 import type { InteractionNote } from '@/types/interactionNote'
@@ -358,6 +359,10 @@ const permissionMap: Record<string, PermissionRow[]> = {
   京FG54321: [{ lotName: '主地块行政车场', startDate: '2026-12-01', endDate: '2026-12-31', remark: '短期授权' }],
   粤B7T186: [{ lotName: '北部区域车场', startDate: '2026-06-01', endDate: '2027-05-31', remark: '年度固定车位' }],
   粤A5Q880: [{ lotName: '北部区域车场', startDate: '2026-11-01', endDate: '2027-10-31', remark: '年度固定车位' }],
+}
+
+function hasPassPermission(plate: string): boolean {
+  return Boolean(permissionMap[plate]?.length)
 }
 
 /* ---------------- 共享数据 ---------------- */
@@ -488,6 +493,7 @@ const formRef = ref<FormInstance>()
 const formVisible = ref(false)
 const isEditing = ref(false)
 const editingId = ref<number | null>(null)
+const editingHasPermission = ref(false)
 const submitting = ref(false)
 
 const defaultForm = () => ({
@@ -615,6 +621,7 @@ const formRules: FormRules = {
 function openCreate() {
   isEditing.value = false
   editingId.value = null
+  editingHasPermission.value = false
   confirmedSpotKey.value = ''
   Object.assign(form, defaultForm())
   formVisible.value = true
@@ -624,6 +631,7 @@ function openCreate() {
 function openEdit(row: ParkVehicle) {
   isEditing.value = true
   editingId.value = row.id
+  editingHasPermission.value = hasPassPermission(row.plate)
   confirmedSpotKey.value = ''
   const zone = zoneById(row.zoneId)
   Object.assign(form, {
@@ -682,20 +690,6 @@ function submitForm() {
       ElMessage.success('保存成功')
     }, 300)
   })
-}
-
-/* ---------------- 车辆权限 ---------------- */
-const permissionVisible = ref(false)
-const currentVehicle = ref<ParkVehicle | null>(null)
-
-const permissionRows = computed<PermissionRow[]>(() => {
-  if (!currentVehicle.value) return []
-  return permissionMap[currentVehicle.value.plate] || []
-})
-
-function openPermission(row: ParkVehicle) {
-  currentVehicle.value = row
-  permissionVisible.value = true
 }
 
 /* ---------------- 导入 ---------------- */
@@ -788,7 +782,7 @@ function adjustPage() {
 }
 
 function handleExport() {
-  const header = '车牌号,姓名,车辆类别,手机号,车辆属性,园区,停车场,停车区域,车位号\n'
+  const header = '车牌号,姓名,车辆类别,手机号,车辆属性,园区,停车场,停车区域,车位号,通行权限\n'
   const body = filteredRows.value
     .map(row =>
       [
@@ -801,6 +795,7 @@ function handleExport() {
         lotNameOf(row) || '-',
         zoneNameOf(row) || '-',
         row.spotNo || '-',
+        hasPassPermission(row.plate) ? '已开通' : '未开通',
       ].join(','),
     )
     .join('\n')
@@ -856,18 +851,25 @@ function handleExport() {
   line-height: 1.2;
 }
 
-.vm-permission-base {
-  margin-bottom: 20px;
+.vm-plate-field {
+  width: 100%;
 }
 
-.vm-permission-title {
-  margin-bottom: 12px;
-  padding-left: 10px;
-  border-left: 3px solid #409eff;
-  font-size: 14px;
-  font-weight: 600;
-  color: #303133;
-  line-height: 1.2;
+.vm-plate-lock-tip {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #b88230;
+
+  &__icon {
+    flex-shrink: 0;
+    margin-top: 2px;
+    font-size: 14px;
+    color: #e6a23c;
+  }
 }
 
 .vm-import-tip {

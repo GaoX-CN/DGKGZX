@@ -30,6 +30,11 @@ const router = createRouter({
           component: () => import('@/pages/park/VehicleManage.vue'),
         },
         {
+          path: '/park/vehicle-permission-manage',
+          name: 'VehiclePermissionManage',
+          component: () => import('@/pages/park/VehiclePermissionManage.vue'),
+        },
+        {
           path: '/park/vehicle-dashboard',
           name: 'VehicleDashboard',
           component: () => import('@/pages/park/VehicleDashboard.vue'),

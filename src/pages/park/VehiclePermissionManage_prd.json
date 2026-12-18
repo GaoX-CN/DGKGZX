@@ -1,0 +1,442 @@
+{
+  "pageName": "VehiclePermissionManage",
+  "pageId": "VehiclePermissionManage",
+  "version": "1.3.1",
+  "lastUpdated": "2026-12-18T06:52:00.000Z",
+  "intent": {
+    "type": "manage",
+    "summary": "管理园区车辆及车牌组的精细化通道通行权限，按「停车场（场地编码）→ 闸口设备（通道编码）」粒度配置授权并对接第三方接口下发。"
+  },
+  "overview": "车辆通行权限管理页面用于统一配置和维护园区内车牌及车牌组在各停车场具体通行通道（对应车道维护中各车道关联的闸口设备）的通行授权。支持按车牌号、停车场、授权通道、生效时间范围、授权类型、权限说明及所属用户组合筛选，并提供新增、编辑、单条/批量删除与导出能力。新增和编辑权限时，支持通过三栏联动选择器按「停车场 → 出入口 → 车道/闸口设备」精细化勾选通道，并在提交时自动生成符合第三方接口规范的 [{ siteCode, channelCode }] 场地-通道授权明细数组。",
+  "modules": [
+    {
+      "id": "vp-search",
+      "title": "搜索栏",
+      "purpose": "按车牌号、停车场、授权通道、时间范围、授权类型、权限说明与所属用户组合筛选车辆权限记录。",
+      "summary": "提供 7 个查询条件（车牌号、停车场、授权通道、时间范围起止日期、授权类型、权限说明、所属用户）以及查询、重置按钮。",
+      "requirements": [
+        {
+          "title": "多条件组合检索",
+          "priority": "P0",
+          "details": "支持按车牌号（或车牌组名称）、授权通道（通道名称或通道编码）、权限说明、所属用户模糊匹配，按停车场（依据已授权通道所属停车场聚合匹配）与授权类型精确匹配，以及按权限生效时间范围交集过滤；多条件之间为且关系。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "fields": [
+        {
+          "name": "plateNo",
+          "label": "车牌号",
+          "type": "文本",
+          "required": false,
+          "description": "按车牌号（车牌组授权时按车牌组名称）模糊搜索。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "parkingLotId",
+          "label": "停车场",
+          "type": "下拉单选",
+          "required": false,
+          "description": "按已授权通道所属停车场筛选，可选项为仓库停车场、码头停车场、行政楼停车场、主地块行政车场（真实勿删）。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "channelKeyword",
+          "label": "授权通道",
+          "type": "文本",
+          "required": false,
+          "description": "按已授权的通道（闸口设备）名称或通道编码模糊搜索。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "dateRange",
+          "label": "时间范围",
+          "type": "日期范围",
+          "required": false,
+          "description": "选择开始日期至结束日期，筛选生效区间与所选范围有交集的权限记录。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "authType",
+          "label": "授权类型",
+          "type": "下拉单选",
+          "required": false,
+          "description": "按授权类型筛选，可选项为固定车授权、临时车授权。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "remark",
+          "label": "权限说明",
+          "type": "文本",
+          "required": false,
+          "description": "按权限说明关键字模糊匹配。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "ownerName",
+          "label": "所属用户",
+          "type": "文本",
+          "required": false,
+          "description": "按车辆所属用户姓名模糊匹配。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "rules": [
+        "所有筛选条件可单独或组合使用，结果需同时满足全部已填条件。",
+        "点击「查询」或「重置」后自动回到第 1 页。"
+      ],
+      "ruleImages": [],
+      "interactions": [
+        {
+          "trigger": "点击查询 / 输入框回车",
+          "response": "按当前筛选条件刷新列表并重置页码为第 1 页。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "点击重置",
+          "response": "清空全部搜索条件并恢复全量列表展示。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "states": []
+    },
+    {
+      "id": "vp-actions",
+      "title": "操作栏",
+      "purpose": "提供新增权限、导出数据、批量删除及已选项统计与清空操作。",
+      "summary": "包含新增、导出、批量删除按钮以及「已选N项」「清空」状态提示。",
+      "requirements": [
+        {
+          "title": "新增、导出与批量删除",
+          "priority": "P0",
+          "details": "点击新增打开右侧抽屉；点击导出下载选中项（未勾选时导出当前筛选结果）的 CSV 文件，包含停车场、授权通道及「场地编码:通道编码」明细；点击批量删除时须先勾选至少一条记录并弹出二次确认框。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "fields": [],
+      "rules": [
+        "未勾选任何记录点击「批量删除」时提示先勾选需要删除的权限记录。",
+        "点击「清空」取消当前所有已勾选行并归零统计。"
+      ],
+      "ruleImages": [],
+      "interactions": [
+        {
+          "trigger": "点击新增",
+          "response": "打开「新增车辆权限」右侧抽屉。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "点击导出",
+          "response": "导出已勾选或当前筛选的全部车辆权限记录（含场地编码与通道编码）。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "点击批量删除",
+          "response": "弹出二次确认框，确认后批量移除选中权限记录。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "states": []
+    },
+    {
+      "id": "vp-table",
+      "title": "权限管理列表",
+      "purpose": "分页展示车辆权限记录及其精细化授权通道清单，提供编辑与删除操作。",
+      "summary": "展示勾选框、授权对象、车牌号、授权类型、停车场、授权通道、开始时间、结束时间、权限说明、所属用户与操作列。",
+      "requirements": [
+        {
+          "title": "车辆权限列表与通道明细悬停查看",
+          "priority": "P0",
+          "details": "列表支持跨页多选、每页 10/20/50/100 条切换与页码跳转；「停车场」列自动聚合已授权通道所属车场；「授权通道」列仅保留「N个通道」徽标展示，鼠标悬停后按「停车场（场地编码）→ 通道名称（通道编码）｜出入口/车道」分组展示完整通道详情。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "fields": [
+        {
+          "name": "authTarget",
+          "label": "授权对象",
+          "type": "标签",
+          "required": true,
+          "description": "浅蓝色标签展示「车牌授权」或「车牌组授权」。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "plateNo",
+          "label": "车牌号",
+          "type": "文本",
+          "required": true,
+          "description": "授权车牌号，车牌组授权时展示车牌组名称。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "authType",
+          "label": "授权类型",
+          "type": "文本",
+          "required": true,
+          "description": "展示「固定车授权」或「临时车授权」。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "parkingLotNames",
+          "label": "停车场",
+          "type": "文本",
+          "required": true,
+          "description": "由已授权通道自动去重聚合展示所属停车场名称，多个以顿号分隔。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "channelIds",
+          "label": "授权通道",
+          "type": "徽标",
+          "required": true,
+          "description": "仅展示「N个通道」数量徽标，鼠标悬停后按场地分组展示场地编码、通道编码及所属出入口/车道详情。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "startDate",
+          "label": "开始时间",
+          "type": "日期",
+          "required": true,
+          "description": "权限生效开始日期（YYYY-MM-DD）。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "endDate",
+          "label": "结束时间",
+          "type": "日期",
+          "required": true,
+          "description": "权限生效结束日期（YYYY-MM-DD）。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "remark",
+          "label": "权限说明",
+          "type": "文本",
+          "required": false,
+          "description": "权限备注说明。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "ownerName",
+          "label": "所属用户",
+          "type": "文本",
+          "required": false,
+          "description": "车牌对应的车辆所属用户。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "rules": [
+        "初始载入现网 5 条示例记录并细化至具体通道（闸口设备）。",
+        "点击行内「删除」须弹出二次确认，确认后移除记录。"
+      ],
+      "ruleImages": [],
+      "interactions": [
+        {
+          "trigger": "点击编辑",
+          "response": "打开「编辑车辆权限」右侧抽屉并回显当前记录信息及已授权的场地与通道明细。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "点击删除",
+          "response": "弹出二次确认框，确认后删除该条车辆权限记录。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "states": []
+    },
+    {
+      "id": "vp-form",
+      "title": "新增/编辑车辆权限抽屉",
+      "purpose": "配置或修改车辆通行权限的基础信息与精细化授权场地通道清单。",
+      "summary": "右侧抽屉包含车牌号、开始日期、结束日期、权限说明（选填，限 100 字）以及「授权通道」明细子表。",
+      "requirements": [
+        {
+          "title": "表单配置与场地-通道级授权维护",
+          "priority": "P0",
+          "details": "抽屉移除授权对象与授权类型选项，直接配置车牌号（新增时下拉列表优先展示未配置车牌，已配置车牌排在后方并置灰禁止选中；编辑时车牌号置灰锁定不可修改）、开始日期（默认当前日期且不能早于当前日期）、结束日期（不能早于开始日期）及权限说明（非必填，最多 100 字）。下方「授权通道」子表按行展示停车场（含停车场名称、禁用标记及场地编码值，不带「场地编码：」前缀）、出入口/车道（含入口/出口标签）及授权通道（含通道名称及通道编码值，不带「通道编码：」前缀；后端取值须取闸口设备的 device_id 字段），支持添加授权通道、勾选批量删除与行内单条删除。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "title": "第三方接口场地-通道数组下发映射",
+          "priority": "P0",
+          "details": "提交表单时自动将已选通道集合组装为第三方接口所需的 list 数组，每项对象包含 siteCode（场地编码，即停车场编码）和 channelCode（通道编码，后端实现时须取车道关联闸口设备的 device_id 值）。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "fields": [
+        {
+          "name": "plateNo",
+          "label": "车牌号",
+          "type": "下拉单选",
+          "required": true,
+          "description": "从车辆库中选择车牌号并自动关联所属用户；新增时未配置车牌排在前方，已配置车牌排在后方并置灰禁用；编辑时车牌号置灰锁定不可修改。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "startDate",
+          "label": "开始日期",
+          "type": "日期选择",
+          "required": true,
+          "description": "权限生效开始日期，默认当天，不可早于当前日期。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "endDate",
+          "label": "结束日期",
+          "type": "日期选择",
+          "required": true,
+          "description": "权限生效结束日期，不可早于开始日期。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "remark",
+          "label": "权限说明",
+          "type": "多行文本",
+          "required": false,
+          "description": "权限备注说明（非必填），最多 100 字。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "channelIds",
+          "label": "授权通道",
+          "type": "子表格",
+          "required": true,
+          "description": "展示已授权通道对应的停车场（名称及场地编码值）、出入口/车道（含入口/出口标签）及授权通道（名称及通道编码值，后端取 device_id 字段），提交前至少配置一个授权通道。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "rules": [
+        "新增时车牌号下拉将未配置车牌排在前、已配置车牌排在后并标记「已配置」禁用；编辑时车牌号字段锁定不可修改。",
+        "开始日期默认当前日期，且不可早于当前日期；结束日期不得早于开始日期。",
+        "权限说明不做必填限制，最多输入 100 个字符并实时显示字数统计。",
+        "提交时至少需配置一个授权通道（对应至少一条 { siteCode, channelCode } 记录）。"
+      ],
+      "ruleImages": [],
+      "interactions": [
+        {
+          "trigger": "切换授权对象",
+          "response": "在「车牌授权（授权类型+车牌号）」与「车牌组授权（车牌组）」字段间动态切换并清理另一分支校验状态。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "点击添加授权通道",
+          "response": "打开三栏式「添加授权通道」弹窗并回显抽屉中已选通道。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "点击提交",
+          "response": "校验表单与授权通道，生成第三方接口 [{ siteCode, channelCode }] 明细并保存，关闭抽屉刷新列表。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "states": []
+    },
+    {
+      "id": "vp-channel-picker",
+      "title": "添加授权通道弹窗",
+      "purpose": "按「车场 → 出入口 → 车道」三级树筛选并穿梭式选择授权通道。",
+      "summary": "三栏穿梭式弹窗（交互与人员分组「添加成员」弹窗保持一致）：左栏按「车场 → 出入口 → 车道」三级树筛选并默认选中第一个车场；中栏为待选通道列表，点击后立即移入右栏并从待选区消失；右栏为已选通道列表，展示字段与待选通道完全一致。",
+      "requirements": [
+        {
+          "title": "三栏穿梭式通道选择",
+          "priority": "P0",
+          "details": "左栏按「车场 → 出入口 → 车道」三级树组织，支持关键字搜索，弹窗打开时默认选中第一个车场；中栏「待选通道列表」仅展示未选通道（点击条目即移入右侧已选列表并从待选区消失，顶部全选框可一键将当前筛选的待选通道全部加入右侧），支持按通道名称/编码/车道搜索及按入口/出口过滤；待选与已选通道展示字段完全一致，均包含通道名称、入口/出口标签、通道编码值（不显示「通道编码：」前缀，后端取设备的 device_id 值）及车道名称（不显示全路径、不显示在线/离线状态）。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "fields": [
+        {
+          "name": "pickerTreeKeyword",
+          "label": "车场/出入口/车道搜索",
+          "type": "文本",
+          "required": false,
+          "description": "按车场、出入口或车道名称过滤左侧三级筛选树。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "pickerChannelKeyword",
+          "label": "通道搜索",
+          "type": "文本",
+          "required": false,
+          "description": "按通道名称、通道编码（device_id）或车道名称过滤待选通道。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "pickerLaneTypeFilter",
+          "label": "车道类型",
+          "type": "下拉单选",
+          "required": false,
+          "description": "按「全部」「入口」「出口」筛选待选通道。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "rules": [
+        "弹窗打开时默认选中左侧树中的第一个车场节点。",
+        "点击待选通道条目后立即移入右侧「已选通道列表」并从中间待选区消失；从右侧移除后自动回归待选区（交互与人员分组添加成员弹窗一致）。",
+        "待选通道与已选通道展示字段完全一致：通道名称、入口/出口标签、通道编码值（后端取 device_id）与车道名称，不展示在线/离线状态、不展示全路径与「通道编码：」前缀。",
+        "切换左侧车场/出入口/车道节点不影响右侧已选通道，支持跨多车场自由组合。"
+      ],
+      "ruleImages": [],
+      "interactions": [
+        {
+          "trigger": "点击待选通道条目或点击顶部全选",
+          "response": "将对应通道移入右侧「已选通道列表」并从中间待选区移除。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "点击右侧已选通道的移除按钮或清空",
+          "response": "将通道从已选列表移除，符合当前筛选条件时自动回归中间待选区。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "点击确定",
+          "response": "将右侧已选通道同步回填至新增/编辑抽屉的「授权通道」子表并关闭弹窗。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "states": []
+    }
+  ]
+}
