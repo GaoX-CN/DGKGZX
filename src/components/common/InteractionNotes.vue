@@ -1,5 +1,5 @@
 <template>
-  <template v-if="notes.length > 0">
+  <template v-if="notes.length > 0 && !uiStore.presentationMode">
     <div class="in-float" :title="label" @click="visible = true">
       <el-icon :size="18"><InfoFilled /></el-icon>
       <span class="in-float__label">{{ label }}</span>
@@ -11,6 +11,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { InfoFilled } from '@element-plus/icons-vue'
+import { useUiStore } from '@/stores/uiStore'
 import InteractionNotesDrawer from './InteractionNotesDrawer.vue'
 import type { InteractionNote } from '@/types/interactionNote'
 
@@ -26,6 +27,7 @@ withDefaults(
   { notes: () => [], label: '交互说明' },
 )
 
+const uiStore = useUiStore()
 const visible = ref(false)
 </script>
 

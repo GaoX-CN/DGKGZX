@@ -51,25 +51,16 @@ function saveToStorage(data: PagePrd): void {
   }
 }
 
-async function ensureIndex(pageName?: string): Promise<void> {
-  if (!pageName) {
-    if (pagePathMap) return
-    pagePathMap = {}
-  } else {
-    pagePathMap = pagePathMap || {}
-  }
-
-  const entries = Object.entries(prdModules)
-  const targets = pageName
-    ? entries.filter(([path]) => path.includes(pageName))
-    : entries
+async function ensureIndex(): Promise<void> {
+  if (pagePathMap) return
+  pagePathMap = {}
 
   const results = await Promise.all(
-    targets.map(async ([path, loader]) => {
+    Object.entries(prdModules).map(async ([path, loader]) => {
       try {
         const mod = await loader()
         const data = mod.default
-        const key = data.pageName || data.pageId || ''
+        const key = data.pageId || data.pageName || ''
         return { path, key, data }
       } catch {
         return null
@@ -85,9 +76,9 @@ async function ensureIndex(pageName?: string): Promise<void> {
   }
 }
 
-export async function loadPrd(pageName: string): Promise<PagePrd | null> {
-  await ensureIndex(pageName)
-  const fileData = prdCache.get(pageName)
+export async function loadPrd(pageId: string): Promise<PagePrd | null> {
+  await ensureIndex()
+  const fileData = prdCache.get(pageId)
   if (!isValidPrd(fileData)) return null
 
   const stored = loadFromStorage(fileData.pageId)
@@ -102,20 +93,20 @@ export async function loadPrd(pageName: string): Promise<PagePrd | null> {
 
     if (fileTime > storedTime || fileModuleCount !== storedModuleCount) {
       localStorage.removeItem(LS_PREFIX + fileData.pageId)
-      prdCache.set(pageName, fileData)
+      prdCache.set(pageId, fileData)
       return fileData
     }
 
-    prdCache.set(pageName, stored)
+    prdCache.set(pageId, stored)
     return stored
   }
 
   return fileData
 }
 
-export async function loadPrdSource(pageName: string): Promise<string | null> {
-  await ensureIndex(pageName)
-  const filePath = pagePathMap?.[pageName]
+export async function loadPrdSource(pageId: string): Promise<string | null> {
+  await ensureIndex()
+  const filePath = pagePathMap?.[pageId]
   const loader = filePath ? prdSourceModules[filePath] : undefined
   if (!loader) return null
 
@@ -126,8 +117,8 @@ export async function loadPrdSource(pageName: string): Promise<string | null> {
   }
 }
 
-export function getPrdCache(pageName: string): PagePrd | null {
-  return prdCache.get(pageName) ?? null
+export function getPrdCache(pageId: string): PagePrd | null {
+  return prdCache.get(pageId) ?? null
 }
 
 export async function saveCurrentPrd(data: PagePrd): Promise<boolean> {

@@ -1,0 +1,30 @@
+{
+  "folders": [
+    [
+      "便捷通行",
+      "人员通行",
+      "分组管理"
+    ]
+  ],
+  "placement": {
+    "PersonnelGroup": [
+      "便捷通行",
+      "人员通行",
+      "分组管理"
+    ],
+    "AccessStrategy": [
+      "便捷通行",
+      "人员通行",
+      "分组管理"
+    ]
+  },
+  "order": {
+    "PersonnelGroup": 10,
+    "AccessStrategy": 20,
+    "AccessReviewRule": 20,
+    "AccessGrantConfig": 30,
+    "AccessPermissionOpening": 40,
+    "AccessReviewPending": 50,
+    "AccessDispatchLog": 60
+  }
+}

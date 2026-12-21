@@ -174,6 +174,7 @@
 import { ref, reactive, computed } from 'vue'
 import { Upload, Download, Delete, Search, Refresh } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import * as XLSX from 'xlsx'
 import { useOtherAssetStore, type OtherAsset } from '@/stores/otherAssetStore'
 
 const store = useOtherAssetStore()
@@ -297,11 +298,6 @@ function handleFileChange(file: any) {
   const reader = new FileReader()
   reader.onload = (e) => {
     try {
-      const XLSX = (window as any).XLSX
-      if (!XLSX) {
-        importErrorMsg.value = 'Excel 解析库未加载，请刷新页面后重试'
-        return
-      }
       const data = new Uint8Array(e.target!.result as ArrayBuffer)
       const workbook = XLSX.read(data, { type: 'array' })
       const firstSheet = workbook.SheetNames[0]
@@ -363,11 +359,6 @@ function resetImport() {
 }
 
 function downloadTemplate() {
-  const XLSX = (window as any).XLSX
-  if (!XLSX) {
-    ElMessage.warning('模板生成功能暂不可用，请手动使用提供的 Excel 模板')
-    return
-  }
   const headers = ['*资产名称', '*资产编号', '*资产分类', '规格型号', '品牌', '*所属建筑', '*所在楼层', '*具体位置', '*数量', '*计量单位', '外包维修商', '保修截止日期', '使用部门', '责任人', '*资产状态', '重要级别', '备注描述']
   const tips = ['必填。资产的通用名称', '必填。须保证唯一', '必填。如：办公家具', '选填。如：1400×700×750mm', '选填。如：震旦、得力', '必填。如：CT楼', '必填。如：3F', '必填。如：302办公室', '必填。正整数，默认1', '必填。如：张、把、套、台', '选填', '选填。yyyy/mm/dd', '选填。如：综合管理部', '选填。责任人姓名', '必填。在用/闲置/维修中/待报废', '选填', '选填']
   const wsData = [headers, tips]

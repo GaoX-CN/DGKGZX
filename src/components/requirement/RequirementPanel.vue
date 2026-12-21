@@ -51,13 +51,13 @@
 </template>
 
 <script setup lang="ts">
-import { computed, watch, onMounted, ref } from 'vue'
+import { computed, ref } from 'vue'
 import { Document, Close, View, CopyDocument } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import { useUiStore } from '@/stores/uiStore'
 import { useRequirementStore } from '@/stores/requirementStore'
 import { usePrototypeStore } from '@/stores/prototypeStore'
-import { loadPrd, loadPrdSource } from './PrdJsonLoader'
+import { loadPrdSource } from './PrdJsonLoader'
 import { useRoute } from 'vue-router'
 import EmptyState from '@/components/common/EmptyState.vue'
 import Loading from '@/components/common/Loading.vue'
@@ -84,24 +84,9 @@ function onModuleSelect(index: number) {
   }
 }
 
-async function loadCurrentPrd() {
-  const pageName = (route.name as string) || 'Welcome'
-  requirementStore.setPrdLoadingState('loading')
-  try {
-    const data = await loadPrd(pageName)
-    if (data && data.modules.length > 0) {
-      requirementStore.setPrdJson(data)
-    } else {
-      requirementStore.setPrdLoadingState('empty')
-    }
-  } catch {
-    requirementStore.setPrdLoadingState('error')
-  }
-}
-
 async function openJsonViewer() {
-  const pageName = (route.name as string) || 'Welcome'
-  prdSource.value = await loadPrdSource(pageName) ?? ''
+  const pageId = (route.name as string) || 'Welcome'
+  prdSource.value = await loadPrdSource(pageId) ?? ''
   jsonViewerVisible.value = true
 }
 
@@ -136,20 +121,6 @@ function copyWithSelection(text: string) {
   document.body.removeChild(textarea)
   return copied
 }
-
-onMounted(() => {
-  loadCurrentPrd()
-
-  if (import.meta.hot) {
-    import.meta.hot.on('prd-updated', () => {
-      loadCurrentPrd()
-    })
-  }
-})
-
-watch(() => route.name, () => {
-  loadCurrentPrd()
-})
 </script>
 
 <style lang="scss" scoped>

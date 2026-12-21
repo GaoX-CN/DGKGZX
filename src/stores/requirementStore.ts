@@ -34,6 +34,13 @@ export const useRequirementStore = defineStore('requirement', () => {
     prdLoadingState.value = state
   }
 
+  function resetPrd(state: RequirementState) {
+    currentPagePrd.value = null
+    currentModuleIndex.value = -1
+    currentSection.value = null
+    prdLoadingState.value = state
+  }
+
   function selectModule(index: number) {
     currentModuleIndex.value = index
   }
@@ -60,6 +67,7 @@ export const useRequirementStore = defineStore('requirement', () => {
     moduleNavItems,
     setPrdJson,
     setPrdLoadingState,
+    resetPrd,
     selectModule,
     updateModuleContent,
     setCurrentSection,

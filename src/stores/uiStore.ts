@@ -6,6 +6,9 @@ export const useUiStore = defineStore('ui', () => {
   const prdPanelVisible = ref<boolean>(false)
   const prdPanelWidth = ref<number>(700)
   const isPrdResizing = ref<boolean>(false)
+  const annotationPanelVisible = ref<boolean>(false)
+  const annotationsVisible = ref<boolean>(true)
+  const presentationMode = ref<boolean>(false)
   const theme = ref<'light' | 'dark'>('light')
 
   const minPanelWidth = 400
@@ -31,12 +34,36 @@ export const useUiStore = defineStore('ui', () => {
     theme.value = newTheme
   }
 
+  function toggleAnnotationsVisible() {
+    annotationsVisible.value = !annotationsVisible.value
+  }
+
+  function enterPresentationMode() {
+    presentationMode.value = true
+    prdPanelVisible.value = false
+  }
+
+  function exitPresentationMode() {
+    presentationMode.value = false
+  }
+
+  function togglePresentationMode() {
+    if (presentationMode.value) {
+      exitPresentationMode()
+    } else {
+      enterPresentationMode()
+    }
+  }
+
   return {
     pageTreeCollapsed,
     prdPanelVisible,
     prdPanelWidth,
     isPrdResizing,
     theme,
+    annotationPanelVisible,
+    annotationsVisible,
+    presentationMode,
     minPanelWidth,
     maxPanelWidth,
     togglePageTree,
@@ -44,5 +71,9 @@ export const useUiStore = defineStore('ui', () => {
     setPrdPanelWidth,
     setPrdResizing,
     setTheme,
+    toggleAnnotationsVisible,
+    enterPresentationMode,
+    exitPresentationMode,
+    togglePresentationMode,
   }
 })

@@ -1,0 +1,178 @@
+{
+  "pages": {
+    "VehiclePermissionManage": [
+      {
+        "content": "取设备的device_id 字段",
+        "tag": "field",
+        "anchor": {
+          "selector": ":scope > div:nth-child(3) > div:nth-child(2) > div:nth-child(3) > div:nth-child(1) > div:nth-child(3) > div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > table:nth-child(1) > tbody:nth-child(2) > tr:nth-child(1) > td:nth-child(4) > div:nth-child(1) > div:nth-child(2)",
+          "text": "CH-CK-01",
+          "fx": 0.14893617021276595,
+          "fy": 0.5217391304347826,
+          "x": 491,
+          "y": 450,
+          "container": {
+            "kind": "drawer",
+            "title": "编辑车辆权限"
+          }
+        },
+        "id": "n_mxwpbrdjo3kr",
+        "createdAt": "2026-12-21T03:14:43.927Z",
+        "updatedAt": "2026-12-21T03:14:59.936Z"
+      },
+      {
+        "content": "取车场编号的字段",
+        "tag": "field",
+        "anchor": {
+          "selector": ":scope > div:nth-child(3) > div:nth-child(2) > div:nth-child(3) > div:nth-child(1) > div:nth-child(3) > div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > table:nth-child(1) > tbody:nth-child(2) > tr:nth-child(1) > td:nth-child(2) > div:nth-child(1) > div:nth-child(2)",
+          "text": "PK-CK-001",
+          "fx": 0.24561403508771928,
+          "fy": 0.5217391304347826,
+          "x": 126,
+          "y": 450,
+          "container": {
+            "kind": "drawer",
+            "title": "编辑车辆权限"
+          }
+        },
+        "id": "n_mxwpc080x8z0",
+        "createdAt": "2026-12-21T03:14:55.392Z"
+      },
+      {
+        "content": "设备的device_id 字段",
+        "tag": "field",
+        "anchor": {
+          "selector": ":scope > div:nth-child(2) > div:nth-child(1) > div:nth-child(2) > div:nth-child(3) > div:nth-child(1) > div:nth-child(2) > div:nth-child(2) > span:nth-child(1)",
+          "text": "CH-CK-02",
+          "fx": 0.22695035460992907,
+          "fy": 0.525390625,
+          "x": 327,
+          "y": 201.90625,
+          "container": {
+            "kind": "dialog",
+            "title": "添加授权通道"
+          }
+        },
+        "id": "n_mxwpdk156xgh",
+        "createdAt": "2026-12-21T03:16:07.721Z"
+      }
+    ],
+    "AccessGrantConfig": [
+      {
+        "content": "使用asyncTree接口，但是传参用level=1。不考虑disabled的字段。编辑时同样",
+        "tag": "general",
+        "anchor": {
+          "selector": ":scope > div:nth-child(3) > form:nth-child(1) > div:nth-child(3) > div:nth-child(2) > div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > div:nth-child(2)",
+          "text": "东莞空港中心",
+          "fx": 0.222007722007722,
+          "fy": 0.25,
+          "x": 265,
+          "y": 272,
+          "container": {
+            "kind": "drawer",
+            "title": "新增门禁授权配置"
+          }
+        },
+        "id": "n_mxwx8ks3yljl",
+        "createdAt": "2026-12-21T06:56:12.339Z",
+        "updatedAt": "2026-12-21T06:56:28.573Z"
+      }
+    ],
+    "AccessStrategy": [
+      {
+        "content": "使用asyncTree接口，但是传参用level=1。不考虑disabled的字段。编辑同理",
+        "tag": "general",
+        "anchor": {
+          "selector": ":scope > div:nth-child(3) > form:nth-child(1) > div:nth-child(1) > div:nth-child(2) > div:nth-child(2) > div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > div:nth-child(2)",
+          "text": "请选择",
+          "fx": 0.1834862385321101,
+          "fy": 0.9583333333333334,
+          "x": 350,
+          "y": 153,
+          "container": {
+            "kind": "drawer",
+            "title": "新增"
+          }
+        },
+        "id": "n_mxwxckilot3g",
+        "createdAt": "2026-12-21T06:59:18.621Z"
+      },
+      {
+        "content": "左侧空间树用，使用设备设施-空间归属页面的那个空间树的接口和逻辑。空间树默认展开三级",
+        "tag": "general",
+        "anchor": {
+          "selector": ":scope > div:nth-child(2) > div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > span:nth-child(1)",
+          "text": "按空间筛选",
+          "fx": 0.37142857142857144,
+          "fy": 0.4703125,
+          "x": 55,
+          "y": 76.90625,
+          "container": {
+            "kind": "dialog",
+            "title": "添加设备"
+          }
+        },
+        "id": "n_mxwxd7cprkl4",
+        "createdAt": "2026-12-21T06:59:48.217Z",
+        "updatedAt": "2026-12-21T07:00:25.166Z"
+      },
+      {
+        "content": "点击树查询待选设备时，使用现在的接口，传入对应的空间id",
+        "tag": "general",
+        "anchor": {
+          "selector": ":scope > div:nth-child(2) > div:nth-child(1) > div:nth-child(2) > div:nth-child(1) > label:nth-child(1) > span:nth-child(2) > span:nth-child(1)",
+          "text": "待选门禁列表",
+          "fx": 0.09523809523809523,
+          "fy": 0.23190789473684212,
+          "x": 303,
+          "y": 71.90625,
+          "container": {
+            "kind": "dialog",
+            "title": "添加设备"
+          }
+        },
+        "id": "n_mxwxdwowfxcr",
+        "createdAt": "2026-12-21T07:00:21.056Z"
+      }
+    ],
+    "PersonnelGroup": [
+      {
+        "content": "完全复用系统应用--人员管理页面的【左侧的部门接口】。",
+        "tag": "general",
+        "anchor": {
+          "selector": ":scope > div:nth-child(2) > div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > span:nth-child(1)",
+          "text": "按部门筛选",
+          "fx": 0.4857142857142857,
+          "fy": 0.6203125,
+          "x": 63,
+          "y": 79.90625,
+          "container": {
+            "kind": "dialog",
+            "title": "添加成员"
+          }
+        },
+        "id": "n_mxwxipfvjxeh",
+        "createdAt": "2026-12-21T07:04:04.939Z",
+        "updatedAt": "2026-12-21T07:04:38.440Z"
+      },
+      {
+        "content": "完全复用系统应用--人员管理页面的【人员查询接口】",
+        "tag": "general",
+        "anchor": {
+          "selector": ":scope > div:nth-child(2) > div:nth-child(1) > div:nth-child(2) > div:nth-child(1) > label:nth-child(1) > span:nth-child(2) > span:nth-child(1)",
+          "text": "待选人员列表",
+          "fx": 0.6547619047619048,
+          "fy": 0.6529605263157895,
+          "x": 350,
+          "y": 79.90625,
+          "container": {
+            "kind": "dialog",
+            "title": "添加成员"
+          }
+        },
+        "id": "n_mxwxj4xiobrf",
+        "createdAt": "2026-12-21T07:04:25.014Z"
+      }
+    ]
+  }
+}
