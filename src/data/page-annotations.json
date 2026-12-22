@@ -207,6 +207,20 @@
         },
         "id": "n_mxyisf9h2tpl",
         "createdAt": "2026-12-22T09:47:16.421Z"
+      },
+      {
+        "content": "在原型上执行下真实的导入操作，查看对应的交互弹窗",
+        "tag": "general",
+        "anchor": {
+          "selector": "[data-note-id=\"cm-actions\"] > button:nth-child(2)",
+          "text": "导入",
+          "fx": 0.390625,
+          "fy": 0.5833333333333334,
+          "x": 155,
+          "y": 102
+        },
+        "id": "n_mxyixkhgt9gr",
+        "createdAt": "2026-12-22T09:51:16.468Z"
       }
     ]
   }
