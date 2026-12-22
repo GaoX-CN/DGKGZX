@@ -566,12 +566,22 @@ export interface DispatchGateItem {
   note: string
 }
 
-/** 一次下发动作：开通、审核通过后重发、关闭收权、人工重试 */
-export type DispatchTrigger = 'open' | 'review' | 'close' | 'retry'
+/** 一次下发动作：开通、审核通过后重发、关闭收权、人工重试、以及门禁卡绑定/挂失/解挂/注销联动 */
+export type DispatchTrigger =
+  | 'open'
+  | 'review'
+  | 'close'
+  | 'retry'
+  | 'card-issue'
+  | 'card-loss'
+  | 'card-unloss'
+  | 'card-cancel'
 
 export interface DispatchRecord {
   id: number
   personKey: string
+  credentialType: CredentialType
+  credentialNo: string
   at: string
   trigger: DispatchTrigger
   weekdays: number[]
@@ -582,49 +592,205 @@ export interface DispatchRecord {
   gates: DispatchGateItem[]
 }
 
-export const personCredentials: Record<string, Credential> = {
-  'p-1': { type: 'face', no: '6cdc7b83-719e-41e3-9e12-c39de934093a' },
-  'p-2': { type: 'card', no: 'a1f47c2e-5b83-4d61-9f0a-2d8e6b13c7f5' },
-  'p-3': { type: 'face', no: '3e8d5a71-9c24-4b7f-8a36-5f19d0e2b4c8' },
-  'p-4': { type: 'card', no: '7b2c9e14-8d35-4a60-b1f7-9e4d8c26a03f' },
-  'p-5': { type: 'face', no: 'c5a19d3b-6f47-4e82-9c15-8b30f7e62d49' },
-  'p-6': { type: 'card', no: 'e94f2b68-1a73-4c58-8e42-6d07b91c3a5e' },
-  'p-7': { type: 'face', no: '2d71e8c4-3b96-4f15-a08d-7c42e5b93f16' },
-  'p-8': { type: 'card', no: '8a36f0d5-4e21-4b93-97c6-1f58a2d047be' },
-  'p-9': { type: 'face', no: '5c08b472-7d13-4e69-8a25-3b94f6c1e0d7' },
-  'p-10': { type: 'card', no: 'b7e34a19-c256-4d80-9f13-4a86d20b5c9e' },
-  'p-11': { type: 'face', no: '0f6d93e2-8a41-4c75-b698-2e51c7a430db' },
-  'p-12': { type: 'face', no: '4b18c7d2-9e35-4f60-8a71-2c94b6e0d5f3' },
-  'p-13': { type: 'card', no: '9d27e4a1-5c86-4b30-9f12-7a48e3c56b0d' },
-  'p-14': { type: 'face', no: '1f83a6c9-2d74-4e05-b891-6c37d2a48e9b' },
-  'p-15': { type: 'card', no: '7c40b2e8-1a95-4d63-8f27-3b81c6e94a05' },
-  'p-16': { type: 'face', no: '2e95d1b7-8c34-4a70-96f2-5d18b3c7e04a' },
-  'p-17': { type: 'card', no: '6a13f8c4-7b29-4d56-8e03-9c72a5b18f4d' },
-  'p-18': { type: 'face', no: '8b57e2a4-3f61-4c98-b027-1e49d7a2c635' },
-  'p-19': { type: 'face', no: '0c9a0196-d57a-4d9e-a5e8-635646be2dbc' },
-  'p-20': { type: 'card', no: '0b0fce7c-32b5-46fa-a352-63ff2aaf96af' },
-  'p-21': { type: 'face', no: 'd540a443-41d0-448d-aafd-99c486e7d8f7' },
-  'p-22': { type: 'card', no: '8491dee7-e83a-41b5-a2a4-9b4d9e7738fa' },
-  'p-23': { type: 'face', no: '57536382-fba4-436c-adb5-af2b34bab7ab' },
-  'p-24': { type: 'card', no: '6951c730-9e53-4fa2-a60e-2c16d7272e5b' },
-  'p-25': { type: 'face', no: '1f641444-f24c-4e45-afa3-29f67e3f4410' },
-  'p-26': { type: 'card', no: '6335868f-58ac-47d2-a64f-c4a7c8d06665' },
-  'p-27': { type: 'face', no: 'f04123dd-6d27-45f4-a16a-0ae120c498cf' },
-  'p-28': { type: 'card', no: '047367fc-ff66-4ea5-a95e-c6fac1c8f97c' },
-  'p-29': { type: 'face', no: '6d3fc881-f44a-4391-a833-7adf81dd711e' },
-  'p-30': { type: 'card', no: 'd48ef6fd-728f-4083-a057-4cc84cd78c38' },
-  'p-31': { type: 'face', no: '9634017b-d040-4b9d-ac1e-8497baf739cf' },
-  'p-32': { type: 'card', no: '085c459d-89b5-4ff5-a82d-2daa3df51076' },
-  'p-33': { type: 'face', no: '007ad518-1506-48b5-a68a-c6dccfbc629f' },
-  'p-34': { type: 'card', no: '0f6e191f-0d01-4672-aa58-95215671656d' },
-  'p-35': { type: 'face', no: '81e4079a-b26f-47c6-af1c-ade268e8db50' },
-  'p-36': { type: 'card', no: 'b227a88e-9947-4a94-a9fc-8c4c132cecc6' },
-  'p-37': { type: 'face', no: '44fe1e0c-6fb6-480c-a1b4-4057fc961fb3' },
-  'p-38': { type: 'card', no: 'acb3a342-0255-4a56-ad1c-eac71a35615d' },
-  'p-39': { type: 'face', no: 'c98666eb-bb8d-431f-a5dd-bcacaecaf7cd' },
-  'p-40': { type: 'card', no: '0fb521ca-a896-487b-a476-d8128475a76c' },
-  'p-41': { type: 'face', no: '3f841463-e325-4981-a5ce-8250c20eb047' },
-  'p-42': { type: 'card', no: '71280d31-4b1d-481f-ae64-d1ed8fc26150' },
+/** 人员基础人脸凭证（每人一份，与门禁卡共同构成该人员的有效凭证列表，共享同一套通行权限） */
+export const personFaceCredentials: Record<string, string> = {
+  'p-1': 'FACE-6cdc7b83-719e-41e3',
+  'p-2': 'FACE-a1f47c2e-5b83-4d61',
+  'p-3': 'FACE-3e8d5a71-9c24-4b7f',
+  'p-4': 'FACE-7b2c9e14-8d35-4a60',
+  'p-5': 'FACE-c5a19d3b-6f47-4e82',
+  'p-6': 'FACE-e94f2b68-1a73-4c58',
+  'p-7': 'FACE-2d71e8c4-3b96-4f15',
+  'p-8': 'FACE-8a36f0d5-4e21-4b93',
+  'p-9': 'FACE-5c08b472-7d13-4e69',
+  'p-10': 'FACE-b7e34a19-c256-4d80',
+  'p-11': 'FACE-0f6d93e2-8a41-4c75',
+  'p-12': 'FACE-4b18c7d2-9e35-4f60',
+  'p-13': 'FACE-9d27e4a1-5c86-4b30',
+  'p-14': 'FACE-1f83a6c9-2d74-4e05',
+  'p-15': 'FACE-7c40b2e8-1a95-4d63',
+  'p-16': 'FACE-2e95d1b7-8c34-4a70',
+  'p-17': 'FACE-6a13f8c4-7b29-4d56',
+  'p-18': 'FACE-8b57e2a4-3f61-4c98',
+  'p-19': 'FACE-0c9a0196-d57a-4d9e',
+  'p-20': 'FACE-0b0fce7c-32b5-46fa',
+  'p-21': 'FACE-d540a443-41d0-448d',
+  'p-22': 'FACE-8491dee7-e83a-41b5',
+  'p-23': 'FACE-57536382-fba4-436c',
+  'p-24': 'FACE-6951c730-9e53-4fa2',
+  'p-25': 'FACE-1f641444-f24c-4e45',
+  'p-26': 'FACE-6335868f-58ac-47d2',
+  'p-27': 'FACE-f04123dd-6d27-45f4',
+  'p-28': 'FACE-047367fc-ff66-4ea5',
+  'p-29': 'FACE-6d3fc881-f44a-4391',
+  'p-30': 'FACE-d48ef6fd-728f-4083',
+  'p-31': 'FACE-9634017b-d040-4b9d',
+  'p-32': 'FACE-085c459d-89b5-4ff5',
+  'p-33': 'FACE-007ad518-1506-48b5',
+  'p-34': 'FACE-0f6e191f-0d01-4672',
+  'p-35': 'FACE-81e4079a-b26f-47c6',
+  'p-36': 'FACE-b227a88e-9947-4a94',
+  'p-37': 'FACE-44fe1e0c-6fb6-480c',
+  'p-38': 'FACE-acb3a342-0255-4a56',
+  'p-39': 'FACE-c98666eb-bb8d-431f',
+  'p-40': 'FACE-0fb521ca-a896-487b',
+  'p-41': 'FACE-3f841463-e325-4981',
+  'p-42': 'FACE-71280d31-4b1d-481f',
+}
+
+/** 兼容旧引用：返回主凭证（优先人脸） */
+export const personCredentials: Record<string, Credential> = Object.fromEntries(
+  Object.entries(personFaceCredentials).map(([key, no]) => [key, { type: 'face' as CredentialType, no }])
+)
+
+/* ---------------- 门禁卡台账（人卡绑定，权限跟随持卡人） ---------------- */
+export type CardType = '员工卡' | '临时卡'
+export type CardStatus = '在用' | '已挂失' | '已注销'
+
+export interface AccessCardRecord {
+  id: string
+  cardNo: string
+  personKey: string
+  cardType: CardType
+  issueDate: string
+  status: CardStatus
+  operator: string
+  updatedAt: string
+}
+
+const seedCards: AccessCardRecord[] = [
+  {
+    id: 'card-8',
+    cardNo: 'MC2026000008',
+    personKey: 'p-1',
+    cardType: '员工卡',
+    issueDate: '2026-11-12',
+    status: '在用',
+    operator: '黄志明',
+    updatedAt: '2026-11-12 16:45',
+  },
+  {
+    id: 'card-7',
+    cardNo: 'MC2026000007',
+    personKey: 'p-2',
+    cardType: '员工卡',
+    issueDate: '2026-11-08',
+    status: '在用',
+    operator: '黄志明',
+    updatedAt: '2026-11-08 14:10',
+  },
+  {
+    id: 'card-6',
+    cardNo: 'MC2026000006',
+    personKey: 'p-3',
+    cardType: '员工卡',
+    issueDate: '2026-10-30',
+    status: '已挂失',
+    operator: '梁志伟',
+    updatedAt: '2026-11-19 10:05',
+  },
+  {
+    id: 'card-5',
+    cardNo: 'MC2026000005',
+    personKey: 'p-4',
+    cardType: '员工卡',
+    issueDate: '2026-10-20',
+    status: '在用',
+    operator: '黄志明',
+    updatedAt: '2026-10-20 11:10',
+  },
+  {
+    id: 'card-4',
+    cardNo: 'MC2026000004',
+    personKey: 'p-5',
+    cardType: '临时卡',
+    issueDate: '2026-11-15',
+    status: '在用',
+    operator: '黄志明',
+    updatedAt: '2026-11-15 09:30',
+  },
+  {
+    id: 'card-3',
+    cardNo: 'MC2026000003',
+    personKey: 'p-6',
+    cardType: '员工卡',
+    issueDate: '2026-09-07',
+    status: '已注销',
+    operator: '黄志明',
+    updatedAt: '2026-11-18 15:20',
+  },
+  {
+    id: 'card-2',
+    cardNo: 'MC2026000002',
+    personKey: 'p-2',
+    cardType: '员工卡',
+    issueDate: '2026-09-01',
+    status: '已注销',
+    operator: '黄志明',
+    updatedAt: '2026-11-08 14:00',
+  },
+  {
+    id: 'card-1',
+    cardNo: 'MC2026000001',
+    personKey: 'p-8',
+    cardType: '员工卡',
+    issueDate: '2026-09-01',
+    status: '在用',
+    operator: '梁志伟',
+    updatedAt: '2026-09-01 16:30',
+  },
+]
+
+export const accessCards = ref<AccessCardRecord[]>(seedCards.map(item => ({ ...item })))
+
+/** 返回该人员当前唯一一张在用门禁卡（每人同时只允许一张在用卡） */
+export function activeCardOf(personKey: string): AccessCardRecord | undefined {
+  return accessCards.value.find(card => card.personKey === personKey && card.status === '在用')
+}
+
+/** 返回该人员当前全部有效凭证（人脸 + 在用门禁卡） */
+export function activeCredentialsOf(personKey: string): Credential[] {
+  const list: Credential[] = []
+  const faceNo = personFaceCredentials[personKey]
+  if (faceNo) list.push({ type: 'face', no: faceNo })
+  const activeCard = activeCardOf(personKey)
+  if (activeCard) list.push({ type: 'card', no: activeCard.cardNo })
+  return list
+}
+
+/** 返回该人员当前已开通且已获准可通行的门禁点位集合（不含审核中与已驳回） */
+export function passableGateIdsOf(personKey: string): string[] {
+  if (!personAccess.has(personKey)) return []
+  return deviceIdsOf(personKey).filter(gateId => {
+    const outcome = outcomeOf(personKey, gateId)
+    return outcome.review === 'none' || outcome.review === 'approved'
+  })
+}
+
+export type PersonPermissionStatus = 'full' | 'partial' | 'unopened'
+
+export interface PersonPermissionSummary {
+  status: PersonPermissionStatus
+  passableCount: number
+  totalCount: number
+  validText: string
+}
+
+/** 人员当前通行权限摘要，供门禁卡管理与通行权限开通共用 */
+export function personPermissionSummary(personKey: string): PersonPermissionSummary {
+  const totalCount = deviceIdsOf(personKey).length
+  const state = personAccess.get(personKey)
+  if (!state) {
+    return { status: 'unopened', passableCount: 0, totalCount, validText: '—' }
+  }
+  const passableCount = passableGateIdsOf(personKey).length
+  const status: PersonPermissionStatus =
+    totalCount > 0 && passableCount === totalCount ? 'full' : 'partial'
+  const validText =
+    state.access.validMode === 'forever'
+      ? '永久'
+      : `${state.access.validStart} 至 ${state.access.validEnd}`
+  return { status, passableCount, totalCount, validText }
 }
 
 export function dispatchResultOf(record: DispatchRecord): DispatchResult {
@@ -647,6 +813,11 @@ export function nowText(): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`
 }
 
+export function todayText(): string {
+  const date = new Date()
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+}
+
 let orderSeq = 200
 function nextOrderId(): number {
   orderSeq += 1
@@ -654,8 +825,9 @@ function nextOrderId(): number {
 }
 
 let dispatchSeq = 900
-function pushDispatch(
+function pushDispatchForCredential(
   personKey: string,
+  credential: Credential,
   gateIds: string[],
   access: AccessSetting,
   trigger: DispatchTrigger,
@@ -666,6 +838,8 @@ function pushDispatch(
   dispatchRecords.value.unshift({
     id: dispatchSeq,
     personKey,
+    credentialType: credential.type,
+    credentialNo: credential.no,
     at,
     trigger,
     weekdays: [...access.weekdays],
@@ -674,6 +848,241 @@ function pushDispatch(
     validStart: access.validStart,
     validEnd: access.validEnd,
     gates: gateIds.map(gateId => ({ gateId, result, note: '' })),
+  })
+}
+
+function pushDispatch(
+  personKey: string,
+  gateIds: string[],
+  access: AccessSetting,
+  trigger: DispatchTrigger,
+  at: string,
+  result: GateDispatchResult = 'success'
+) {
+  const credentials = activeCredentialsOf(personKey)
+  if (!credentials.length) return
+  credentials.forEach(credential => {
+    pushDispatchForCredential(personKey, credential, gateIds, access, trigger, at, result)
+  })
+}
+
+/* ---------------- 动作：门禁卡全生命周期（与人员权限自动联动） ---------------- */
+export interface CardActionResult {
+  ok: boolean
+  reason?: string
+  dispatched?: boolean
+  gateCount?: number
+  card?: AccessCardRecord
+}
+
+let cardIdSeq = 100
+let cardNoSeq = 9
+
+export function generateNextCardNo(): string {
+  while (true) {
+    const candidate = `MC2026${String(cardNoSeq).padStart(6, '0')}`
+    cardNoSeq += 1
+    if (!accessCards.value.some(item => item.cardNo === candidate && item.status !== '已注销')) {
+      return candidate
+    }
+  }
+}
+
+/**
+ * 发卡登记（人卡绑定）：
+ * - 一人同时只允许一张在用卡；在用/已挂失卡号不可重复（已注销卡号可复用）。
+ * - 场景 1：持卡人已开通权限（含部分开通）→ 立即按该人员当前可通行设备增量下发该卡号。
+ * - 场景 2：持卡人未开通权限 → 仅绑定，不下发；待「通行权限开通」时自动一并下发。
+ */
+export function issueCardForPerson(params: {
+  personKey: string
+  cardNo: string
+  cardType: CardType
+  operator?: string
+}): CardActionResult {
+  const cardNo = params.cardNo.trim()
+  if (!cardNo) return { ok: false, reason: '请输入或读取卡号' }
+  if (!personMap.has(params.personKey)) return { ok: false, reason: '未找到对应的持卡人档案' }
+
+  const dup = accessCards.value.find(item => item.cardNo === cardNo && item.status !== '已注销')
+  if (dup) {
+    return { ok: false, reason: `卡号「${cardNo}」当前处于${dup.status}状态，不可重复发卡` }
+  }
+
+  const existingActive = activeCardOf(params.personKey)
+  if (existingActive) {
+    return {
+      ok: false,
+      reason: `该人员名下已有在用门禁卡（${existingActive.cardNo}），一人同时只允许持有一张在用卡，请先挂失或注销原卡`,
+    }
+  }
+
+  cardIdSeq += 1
+  const at = nowText()
+  const card: AccessCardRecord = {
+    id: `card-${cardIdSeq}`,
+    cardNo,
+    personKey: params.personKey,
+    cardType: params.cardType,
+    issueDate: todayText(),
+    status: '在用',
+    operator: params.operator || '园区通行管理员',
+    updatedAt: at,
+  }
+  accessCards.value.unshift(card)
+
+  const state = personAccess.get(params.personKey)
+  const passableGates = passableGateIdsOf(params.personKey)
+  if (state && passableGates.length > 0) {
+    pushDispatchForCredential(
+      params.personKey,
+      { type: 'card', no: cardNo },
+      passableGates,
+      state.access,
+      'card-issue',
+      at,
+      'success'
+    )
+    state.updatedAt = at
+    return { ok: true, dispatched: true, gateCount: passableGates.length, card }
+  }
+
+  return { ok: true, dispatched: false, gateCount: 0, card }
+}
+
+/** 挂失：从有效凭证移除；若持卡人已开通则立即仅撤销该卡号权限（不影响人脸等其他凭证） */
+export function reportCardLoss(cardId: string, operator = '园区通行管理员'): CardActionResult {
+  const card = accessCards.value.find(item => item.id === cardId)
+  if (!card || card.status !== '在用') {
+    return { ok: false, reason: '仅「在用」状态的门禁卡可执行挂失' }
+  }
+  const at = nowText()
+  card.status = '已挂失'
+  card.operator = operator
+  card.updatedAt = at
+
+  const state = personAccess.get(card.personKey)
+  const passableGates = passableGateIdsOf(card.personKey)
+  if (state && passableGates.length > 0) {
+    pushDispatchForCredential(
+      card.personKey,
+      { type: 'card', no: card.cardNo },
+      passableGates,
+      state.access,
+      'card-loss',
+      at,
+      'removed'
+    )
+    state.updatedAt = at
+    return { ok: true, dispatched: true, gateCount: passableGates.length, card }
+  }
+  return { ok: true, dispatched: false, gateCount: 0, card }
+}
+
+/** 解挂：恢复为在用并重新加入有效凭证（需满足一人仅一张在用卡）；若持卡人已开通则自动补发该卡权限 */
+export function unlossCard(cardId: string, operator = '园区通行管理员'): CardActionResult {
+  const card = accessCards.value.find(item => item.id === cardId)
+  if (!card || card.status !== '已挂失') {
+    return { ok: false, reason: '仅「已挂失」状态的门禁卡可执行解挂' }
+  }
+  const existingActive = activeCardOf(card.personKey)
+  if (existingActive) {
+    return {
+      ok: false,
+      reason: `该人员名下已有在用门禁卡（${existingActive.cardNo}），一人同时只允许一张在用卡，无法解挂此卡`,
+    }
+  }
+  const at = nowText()
+  card.status = '在用'
+  card.operator = operator
+  card.updatedAt = at
+
+  const state = personAccess.get(card.personKey)
+  const passableGates = passableGateIdsOf(card.personKey)
+  if (state && passableGates.length > 0) {
+    pushDispatchForCredential(
+      card.personKey,
+      { type: 'card', no: card.cardNo },
+      passableGates,
+      state.access,
+      'card-unloss',
+      at,
+      'success'
+    )
+    state.updatedAt = at
+    return { ok: true, dispatched: true, gateCount: passableGates.length, card }
+  }
+  return { ok: true, dispatched: false, gateCount: 0, card }
+}
+
+/** 注销：终态不可恢复；在用卡注销时若持卡人已开通则立即单卡收权；已挂失卡注销不再重复收权 */
+export function cancelCard(cardId: string, operator = '园区通行管理员'): CardActionResult {
+  const card = accessCards.value.find(item => item.id === cardId)
+  if (!card || card.status === '已注销') {
+    return { ok: false, reason: '该门禁卡已注销，无需重复操作' }
+  }
+  const wasActive = card.status === '在用'
+  const at = nowText()
+  card.status = '已注销'
+  card.operator = operator
+  card.updatedAt = at
+
+  if (wasActive) {
+    const state = personAccess.get(card.personKey)
+    const passableGates = passableGateIdsOf(card.personKey)
+    if (state && passableGates.length > 0) {
+      pushDispatchForCredential(
+        card.personKey,
+        { type: 'card', no: card.cardNo },
+        passableGates,
+        state.access,
+        'card-cancel',
+        at,
+        'removed'
+      )
+      state.updatedAt = at
+      return { ok: true, dispatched: true, gateCount: passableGates.length, card }
+    }
+  }
+  return { ok: true, dispatched: false, gateCount: 0, card }
+}
+
+/** 补卡：原挂失卡置为已注销，为同一持卡人绑定新卡并复用发卡的权限联动逻辑 */
+export function replaceLostCard(
+  cardId: string,
+  newCardNo: string,
+  operator = '园区通行管理员'
+): CardActionResult {
+  const origin = accessCards.value.find(item => item.id === cardId)
+  if (!origin || origin.status !== '已挂失') {
+    return { ok: false, reason: '仅「已挂失」状态的门禁卡可执行补卡' }
+  }
+  const trimmed = newCardNo.trim()
+  if (!trimmed) return { ok: false, reason: '请输入或读取新卡号' }
+
+  const dup = accessCards.value.find(item => item.cardNo === trimmed && item.status !== '已注销')
+  if (dup) {
+    return { ok: false, reason: `新卡号「${trimmed}」当前处于${dup.status}状态，不可重复发卡` }
+  }
+
+  const existingActive = activeCardOf(origin.personKey)
+  if (existingActive) {
+    return {
+      ok: false,
+      reason: `该人员名下已有在用门禁卡（${existingActive.cardNo}），一人同时只允许一张在用卡，无法再补卡`,
+    }
+  }
+
+  const at = nowText()
+  origin.status = '已注销'
+  origin.operator = operator
+  origin.updatedAt = at
+
+  return issueCardForPerson({
+    personKey: origin.personKey,
+    cardNo: trimmed,
+    cardType: origin.cardType,
+    operator,
   })
 }
 

@@ -239,6 +239,20 @@
               <el-descriptions-item label="有效期">{{ currentRow.validText }}</el-descriptions-item>
               <el-descriptions-item label="开放周期">{{ currentRow.weekdayText }}</el-descriptions-item>
               <el-descriptions-item label="开放时段" :span="2">{{ currentRow.timeText }}</el-descriptions-item>
+              <el-descriptions-item label="已绑定有效凭证" :span="2">
+                <div class="pap-cred-tags">
+                  <el-tag
+                    v-for="cred in currentRow.credentials"
+                    :key="`${cred.type}-${cred.no}`"
+                    size="small"
+                    effect="plain"
+                    :type="cred.type === 'face' ? 'primary' : 'warning'"
+                  >
+                    {{ cred.type === 'face' ? '人脸' : '门禁卡' }}：{{ cred.no }}
+                  </el-tag>
+                  <span v-if="!currentRow.credentials.length" class="pap-empty">暂无有效凭证</span>
+                </div>
+              </el-descriptions-item>
             </el-descriptions>
 
             <div class="pap-summary">
@@ -537,9 +551,17 @@ import {
   personKeysWithDevices,
   resubmitReviewFor,
   retryAccessFor,
+  activeCredentialsOf,
   sourcesOfGate,
 } from '@/data/accessFlowState'
-import type { AccessSetting, GateReviewState, GrantSource, TimeRange, Weekday } from '@/data/accessFlowState'
+import type {
+  AccessSetting,
+  Credential,
+  GateReviewState,
+  GrantSource,
+  TimeRange,
+  Weekday,
+} from '@/data/accessFlowState'
 
 /* ---------------- 类型 ---------------- */
 /** 权限状态：按可通行范围表达开通结果 */
@@ -595,6 +617,7 @@ interface PermissionRow {
   dept: string
   team: string
   orgPath: string
+  credentials: Credential[]
   gates: GateView[]
   totalCount: number
   passableCount: number
@@ -704,6 +727,7 @@ function toRow(personKey: string): PermissionRow {
     dept: person?.dept || '—',
     team: person?.team || '',
     orgPath: [person?.org, person?.dept, person?.team].filter(Boolean).join('/') || '—',
+    credentials: activeCredentialsOf(personKey),
     gates,
     totalCount: gates.length,
     passableCount,
@@ -1527,6 +1551,12 @@ onMounted(() => {
   margin-top: 16px;
   padding-top: 16px;
   border-top: 1px solid #ebeef5;
+}
+
+.pap-cred-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 /* 操作列最多同时出现 详情 / 重发审核 / 重试 / 关闭权限 四个文字按钮，收紧间距避免换行 */

@@ -173,6 +173,41 @@
         "id": "n_mxwxj4xiobrf",
         "createdAt": "2026-12-21T07:04:25.014Z"
       }
+    ],
+    "CardManage": [
+      {
+        "content": "当一个人补过卡，或者之前注销过，现在又发了张新卡时，显示【历史】操作，该操作中为该人所拥有的所有卡片清单",
+        "tag": "rule",
+        "anchor": {
+          "selector": "[data-note-id=\"cm-table\"] > div:nth-child(1) > div:nth-child(1) > div:nth-child(3) > div:nth-child(1) > div:nth-child(1) > div:nth-child(1) > table:nth-child(1) > tbody:nth-child(2) > tr:nth-child(5) > td:nth-child(8) > div:nth-child(1) > button:nth-child(3) > span:nth-child(1)",
+          "text": "历史",
+          "fx": 0.8928571428571429,
+          "fy": 0.21428571428571427,
+          "x": 1548,
+          "y": 362
+        },
+        "id": "n_mxyigdr9n5xj",
+        "createdAt": "2026-12-22T09:37:54.597Z"
+      },
+      {
+        "content": "处于在用或已挂失状态的卡号不可重复发卡。点击确认时，提示“该卡当前为在用/挂失状态，无法重复发卡”",
+        "tag": "rule",
+        "anchor": {
+          "selector": ":scope > div:nth-child(3) > form:nth-child(1) > div:nth-child(3) > div:nth-child(2) > div:nth-child(1) > div:nth-child(1) > input:nth-child(1)",
+          "text": "设备连接电脑，刷卡自动读入",
+          "fx": 0.1798780487804878,
+          "fy": 0.5666666666666667,
+          "x": 190,
+          "y": 203,
+          "container": {
+            "kind": "drawer",
+            "title": "发卡登记",
+            "noteId": "cm-issue-drawer"
+          }
+        },
+        "id": "n_mxyisf9h2tpl",
+        "createdAt": "2026-12-22T09:47:16.421Z"
+      }
     ]
   }
 }

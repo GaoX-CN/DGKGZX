@@ -103,6 +103,7 @@
             {{ currentRow.credentialType === 'face' ? '人脸' : '门禁卡' }}
           </el-descriptions-item>
           <el-descriptions-item label="凭证编号">{{ currentRow.credentialNo }}</el-descriptions-item>
+          <el-descriptions-item label="触发方式">{{ currentRow.triggerLabel }}</el-descriptions-item>
           <el-descriptions-item label="有效期">{{ currentRow.validText }}</el-descriptions-item>
           <el-descriptions-item label="下发时间">{{ currentRow.at }}</el-descriptions-item>
           <el-descriptions-item label="生效时段" :span="2">{{ currentRow.timeText }}</el-descriptions-item>
@@ -129,9 +130,8 @@ import {
   dispatchRecords,
   dispatchResultOf,
   firstFailureNote,
-  personCredentials,
 } from '@/data/accessFlowState'
-import type { CredentialType, DispatchRecord, DispatchResult } from '@/data/accessFlowState'
+import type { CredentialType, DispatchRecord, DispatchResult, DispatchTrigger } from '@/data/accessFlowState'
 
 /* ---------------- 类型 ---------------- */
 interface GateRow {
@@ -148,6 +148,7 @@ interface DispatchRow {
   orgPath: string
   credentialType: CredentialType
   credentialNo: string
+  triggerLabel: string
   at: string
   weekdayText: string
   timeText: string
@@ -188,9 +189,19 @@ function validTextOf(record: DispatchRecord): string {
   return `${record.validStart} 至 ${record.validEnd}`
 }
 
+const TRIGGER_LABEL: Record<DispatchTrigger, string> = {
+  open: '权限开通',
+  review: '审核通过重发',
+  close: '关闭权限收权',
+  retry: '人工重试',
+  'card-issue': '发卡自动下发',
+  'card-loss': '挂失单卡收权',
+  'card-unloss': '解挂自动补发',
+  'card-cancel': '注销单卡收权',
+}
+
 function toRow(record: DispatchRecord): DispatchRow {
   const person = personMap.get(record.personKey)
-  const credential = personCredentials[record.personKey]
   const gates: GateRow[] = record.gates.map(item => {
     const gate = gateMap.get(item.gateId)
     return {
@@ -205,8 +216,9 @@ function toRow(record: DispatchRecord): DispatchRow {
     name: person?.name || record.personKey,
     employeeNo: person?.employeeNo || '—',
     orgPath: orgPathOf(record.personKey),
-    credentialType: credential?.type || 'card',
-    credentialNo: credential?.no || '—',
+    credentialType: record.credentialType,
+    credentialNo: record.credentialNo,
+    triggerLabel: TRIGGER_LABEL[record.trigger] || record.trigger,
     at: record.at,
     weekdayText: weekdaysText(record.weekdays),
     timeText: timeRangesText(record.timeRanges),

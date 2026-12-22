@@ -1,0 +1,695 @@
+{
+  "pageName": "CardManage",
+  "pageId": "CardManage",
+  "version": "2.2.0",
+  "lastUpdated": "2026-12-22T09:44:00.000Z",
+  "intent": {
+    "type": "manage",
+    "summary": "管理园区人员与物理门禁卡的绑定关系及全生命周期状态，实现门禁卡自动继承持卡人通行权限与跨模块权限联动。"
+  },
+  "overview": "门禁卡管理页面用于统一维护园区人员名下的物理门禁卡台账。门禁卡仅作为人员的通行鉴权介质之一，与人脸等凭证共用同一套人员通行权限，发卡时不再独立配置门禁权限或卡片有效期。系统以人员维度聚合展示每人当前最新门禁卡信息，支持条件检索、单人发卡登记、批量模板导入及结果复导、台账导出、挂失、解挂、补卡、注销与换卡历史追溯，并与通行权限开通、权限下发记录自动联动。",
+  "modules": [
+    {
+      "id": "cm-query",
+      "title": "查询筛选",
+      "purpose": "帮助管理员按卡号、持卡人及卡片状态快速定位目标门禁卡记录。",
+      "summary": "提供卡号、持卡人、卡片状态三个检索条件，以及查询和重置操作。",
+      "requirements": [
+        {
+          "title": "多条件组合检索",
+          "priority": "P0",
+          "details": "支持按卡号模糊匹配、按持卡人姓名或工号模糊匹配，以及按卡片状态精确筛选，多个条件同时生效。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "title": "一键重置筛选条件",
+          "priority": "P1",
+          "details": "支持一键清空全部已填筛选条件并恢复展示完整门禁卡台账。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "fields": [
+        {
+          "name": "cardNo",
+          "label": "卡号",
+          "type": "string",
+          "required": false,
+          "description": "用于按门禁卡物理卡号进行模糊检索。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "holderKeyword",
+          "label": "持卡人",
+          "type": "string",
+          "required": false,
+          "description": "用于按持卡人姓名或工号进行模糊检索。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "status",
+          "label": "卡片状态",
+          "type": "enum",
+          "required": false,
+          "description": "用于按卡片当前状态筛选，可选值为在用、已挂失、已注销。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "rules": [
+        "多条件检索之间为且关系。",
+        "卡号与持卡人检索均忽略首尾空格及字母大小写。",
+        "每次执行查询或重置后，页码自动回到第 1 页。"
+      ],
+      "ruleImages": [],
+      "interactions": [
+        {
+          "trigger": "点击查询或在检索框中按回车",
+          "action": "执行条件筛选",
+          "description": "根据当前输入的筛选条件刷新台账列表并回到第 1 页。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "点击重置",
+          "action": "清空筛选条件",
+          "description": "清除全部检索条件并重新加载完整门禁卡台账。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "source": "ai",
+      "status": "generated"
+    },
+    {
+      "id": "cm-list",
+      "title": "门禁卡台账列表",
+      "purpose": "以人员为粒度清晰呈现园区门禁卡的当前持有情况，并提供常用操作入口与数据导出能力。",
+      "summary": "按人员聚合展示每人唯一一条当前或最新门禁卡记录，支持分页浏览、行级业务操作及按当前筛选结果导出台账。",
+      "requirements": [
+        {
+          "title": "按人员聚合展示主记录",
+          "priority": "P0",
+          "details": "列表中每位人员仅展示一条主记录，优先展示在用卡，其次展示已挂失卡，最后展示最近更新的已注销卡；补卡或重新发卡产生的旧卡不占用主列表多行。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "title": "状态驱动的行级操作入口",
+          "priority": "P0",
+          "details": "根据卡片当前状态及是否存在换卡历史动态展示可用操作：在用卡支持挂失与注销；已挂失卡支持解挂、补卡与注销；仅存在换卡或多次发卡历史的人员额外提供历史入口。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "title": "分页与台账导出",
+          "priority": "P1",
+          "details": "支持按每页 10、20、30、50 条切换分页与跳页，并支持将当前筛选结果导出为门禁卡管理列表文件。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "fields": [
+        {
+          "name": "cardNo",
+          "label": "卡号",
+          "type": "string",
+          "required": true,
+          "description": "人员当前展示的门禁卡物理卡号。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "holderName",
+          "label": "持卡人",
+          "type": "string",
+          "required": true,
+          "description": "持卡人姓名及工号信息。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "deptPath",
+          "label": "所属部门",
+          "type": "string",
+          "required": false,
+          "description": "持卡人所属的组织、部门及班组层级路径。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "issueDate",
+          "label": "发卡日期",
+          "type": "date",
+          "required": true,
+          "description": "该张门禁卡完成发卡登记的日期。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "status",
+          "label": "卡片状态",
+          "type": "enum",
+          "required": true,
+          "description": "卡片当前生命周期状态，包括在用、已挂失、已注销。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "operator",
+          "label": "操作人",
+          "type": "string",
+          "required": false,
+          "description": "最近一次对该卡执行发卡、挂失、解挂、补卡或注销的操作人。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "updatedAt",
+          "label": "更新时间",
+          "type": "datetime",
+          "required": false,
+          "description": "该记录最近一次状态变更或更新的时间。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "rules": [
+        "列表中每人仅展示一条主记录，按更新时间倒序排列。",
+        "不存在回收卡业务与卡片独立过期状态，通行有效期完全跟随人员在通行权限开通中的设置。",
+        "无匹配记录时列表提示暂无数据；当前筛选结果为空时不允许导出并给出提示。",
+        "导出文件内容包含卡号、持卡人、工号、所属部门、发卡日期、卡片状态、操作人及更新时间。"
+      ],
+      "ruleImages": [],
+      "interactions": [
+        {
+          "trigger": "切换页码、每页条数或输入跳转页",
+          "action": "刷新当前页数据",
+          "description": "按新的分页参数重新切片展示门禁卡台账。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "点击导出",
+          "action": "导出门禁卡台账",
+          "description": "按当前筛选结果生成并下载门禁卡管理列表文件。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "source": "ai",
+      "status": "generated"
+    },
+    {
+      "id": "cm-issue",
+      "title": "发卡登记",
+      "purpose": "将物理门禁卡与园区内具体人员建立绑定关系，并根据持卡人当前权限开通状态自动同步门禁权限。",
+      "summary": "通过组织部门层级快速选定持卡人并读取或录入卡号，保存后完成人卡绑定及权限自动继承。",
+      "requirements": [
+        {
+          "title": "按部门层级快速选择持卡人",
+          "priority": "P0",
+          "details": "发卡时可打开人员选择视图，左侧支持按组织、部门、班组层级筛选及部门名称搜索，右侧支持按姓名或工号搜索并单选持卡人；选定后自动回显所属部门。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "title": "一人单卡约束与可选人员优先排序",
+          "priority": "P0",
+          "details": "每人同时仅允许持有一张在用门禁卡；人员选择列表中将当前无在用卡的可选人员排在前面，已有在用卡的人员排在后面并置灰标记为已有在用卡、禁止重复选择。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "title": "卡号读入与唯一性校验",
+          "priority": "P0",
+          "details": "支持连接桌面读卡器自动读入卡号或手工输入卡号，保存前校验卡号未处于在用或已挂失状态。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "title": "自动继承持卡人通行权限",
+          "priority": "P0",
+          "details": "发卡时不单独配置门禁权限；若持卡人在通行权限开通中已开通权限（含全部开通与部分开通），保存时立即将该卡号作为新凭证补充至持卡人有效凭证列表并增量下发其当前可通行设备，同时记入权限下发记录；若持卡人尚未开通权限，则仅完成人卡绑定且暂不下发，待后续在通行权限开通中为其开通权限时自动将该卡号作为凭证之一一并下发。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "fields": [
+        {
+          "name": "personKey",
+          "label": "持卡人",
+          "type": "string",
+          "required": true,
+          "description": "从园区人员档案中单选绑定的持卡人。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "deptPath",
+          "label": "所属部门",
+          "type": "string",
+          "required": false,
+          "description": "选定持卡人后自动带出的只读部门路径。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "cardNo",
+          "label": "卡号",
+          "type": "string",
+          "required": true,
+          "description": "待绑定的门禁卡物理卡号，支持读卡器读入或手动输入。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "rules": [
+        "持卡人与卡号均为必填项。",
+        "每人同时仅允许持有一张在用门禁卡；已有在用卡的人员需先挂失或注销原卡后方可重新发卡。",
+        "处于在用或已挂失状态的卡号不可重复发卡；已注销的物理卡号允许重新发卡绑定他人。",
+        "发卡成功后，新卡初始状态为在用，发卡日期自动记录为当日，列表自动回到第 1 页展示最新记录。"
+      ],
+      "ruleImages": [],
+      "interactions": [
+        {
+          "trigger": "点击发卡登记",
+          "action": "进入发卡登记",
+          "description": "打开发卡登记视图并清空上次录入内容。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "点击选择持卡人",
+          "action": "按部门筛选并选定人员",
+          "description": "在人员选择视图中按组织部门与关键词定位目标人员，确认后回填持卡人与所属部门；支持清除已选人员。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "点击读卡",
+          "action": "自动读入卡号",
+          "description": "从读卡设备读取物理卡号并填入卡号栏。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "点击确定",
+          "action": "提交发卡并联动权限",
+          "description": "校验必填项、卡号唯一性与一人单卡规则；通过后完成绑定，按持卡人权限开通状态自动决定是否立即增量下发，并提示发卡成功。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "source": "ai",
+      "status": "generated"
+    },
+    {
+      "id": "cm-lifecycle",
+      "title": "挂失、解挂与注销",
+      "purpose": "在人员通行权限与单张卡片介质解耦的前提下，支持对单张门禁卡执行挂失停用、找回解挂及永久注销。",
+      "summary": "管理卡片在用、已挂失、已注销之间的状态流转，并自动触发单卡维度的门禁收权或权限补发。",
+      "requirements": [
+        {
+          "title": "在用卡挂失与单卡收权",
+          "priority": "P0",
+          "details": "对在用卡执行挂失前需二次确认，确认后卡片转为已挂失并从持卡人有效凭证中移除；若持卡人已开通权限，立即仅撤销该卡号在门禁设备上的通行权限，不影响持卡人人脸等其他凭证。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "title": "已挂失卡解挂与权限恢复",
+          "priority": "P0",
+          "details": "对已挂失卡支持解挂恢复在用，执行前校验持卡人名下无其他在用卡并二次确认；解挂后重新加入持卡人有效凭证，若持卡人已开通权限则自动补发该卡通行权限。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "title": "卡片注销（不可逆终态）",
+          "priority": "P0",
+          "details": "支持对在用卡或已挂失卡执行注销，执行前需二次确认；在用卡注销时若持卡人已开通权限则立即执行单卡收权，已挂失卡注销直接进入已注销终态不重复收权。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "fields": [
+        {
+          "name": "status",
+          "label": "卡片状态",
+          "type": "enum",
+          "required": true,
+          "description": "随挂失、解挂、注销操作在在用、已挂失、已注销间流转。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "rules": [
+        "挂失确认文案：确认挂失门禁卡「卡号」（持卡人姓名），挂失后将无法通过该卡通行。",
+        "解挂确认文案：确认解除门禁卡「卡号」（持卡人姓名）的挂失状态？解挂后将恢复该卡的通行权限。",
+        "注销确认文案：确认注销门禁卡「卡号」（持卡人姓名）？注销后将无法通过该卡通行，且不可恢复。",
+        "若持卡人名下已存在其他在用门禁卡，则拦截解挂操作并提示无法解挂。",
+        "挂失、解挂、注销均只针对单张卡片凭证执行收权或补发，不关闭持卡人本身的通行权限，也不影响其人脸通行。",
+        "每次状态变更均自动更新记录的操作人与更新时间，并在发生设备收权或补发时同步写入权限下发记录。"
+      ],
+      "ruleImages": [],
+      "interactions": [
+        {
+          "trigger": "点击在用记录的挂失",
+          "action": "二次确认并挂失卡片",
+          "description": "确认后卡片状态变为已挂失，持卡人已开通权限时同步执行单卡收权，并提示挂失成功。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "点击已挂失记录的解挂",
+          "action": "校验一人单卡并解挂恢复",
+          "description": "校验通过并二次确认后，卡片恢复在用；持卡人已开通权限时自动补发该卡权限，并提示解挂成功。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "点击在用或已挂失记录的注销",
+          "action": "二次确认并永久注销",
+          "description": "确认后卡片变为已注销终态；原在用卡在持卡人已开通权限时同步单卡收权，并提示注销成功。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "source": "ai",
+      "status": "generated"
+    },
+    {
+      "id": "cm-replace",
+      "title": "挂失补卡",
+      "purpose": "为已挂失门禁卡的持卡人快速换发新卡，自动注销原卡并延续持卡人原有通行权限。",
+      "summary": "回显原挂失卡基础信息并录入新卡号，确认后自动完成原卡注销、新卡绑定及权限联动下发。",
+      "requirements": [
+        {
+          "title": "原卡回显与新卡换发",
+          "priority": "P0",
+          "details": "仅已挂失状态的记录支持补卡；进入补卡时醒目提示补卡后原门禁卡会自动注销，只读回显原卡号、持卡人、所属部门与原发卡日期，仅需读取或输入新卡号即可完成补卡。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "title": "补卡自动继承权限",
+          "priority": "P0",
+          "details": "补卡提交后，原挂失卡自动转为已注销并归入该人员历史卡记录，新卡以在用状态绑定同一持卡人，并复用发卡登记的权限联动规则（持卡人已开通则立即增量下发，未开通则待开通时一并下发）。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "fields": [
+        {
+          "name": "originCardNo",
+          "label": "原卡号",
+          "type": "string",
+          "required": false,
+          "description": "只读回显待替换的原挂失门禁卡卡号。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "holderName",
+          "label": "持卡人",
+          "type": "string",
+          "required": false,
+          "description": "只读回显原挂失卡绑定的持卡人姓名与工号。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "deptPath",
+          "label": "所属部门",
+          "type": "string",
+          "required": false,
+          "description": "只读回显持卡人所属部门路径。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "originIssueDate",
+          "label": "原发卡日期",
+          "type": "date",
+          "required": false,
+          "description": "只读回显原挂失卡的发卡日期。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "newCardNo",
+          "label": "新卡号",
+          "type": "string",
+          "required": true,
+          "description": "补发的新门禁卡物理卡号，支持读卡器读入或手动输入。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "rules": [
+        "打开补卡前及提交时均需校验该持卡人名下当前无其他在用门禁卡。",
+        "新卡号必填，且不能与现有在用或已挂失卡号重复。",
+        "补卡无需重新配置或选择门禁权限，新卡完全继承持卡人在通行权限开通中的权限。"
+      ],
+      "ruleImages": [],
+      "interactions": [
+        {
+          "trigger": "点击已挂失记录的补卡",
+          "action": "进入补卡视图",
+          "description": "校验持卡人无在用卡后，展示原卡只读信息与新卡号录入区。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "点击读卡",
+          "action": "读取新卡号",
+          "description": "从读卡设备读入新卡卡号并填入新卡号栏。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "点击确定",
+          "action": "完成补卡并更新台账",
+          "description": "自动注销原挂失卡、创建新在用卡并联动权限下发，主列表更新为该人员的新卡记录并提示补卡成功。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "source": "ai",
+      "status": "generated"
+    },
+    {
+      "id": "cm-history",
+      "title": "历史卡记录",
+      "purpose": "在主列表保持一人一条的前提下，支持追溯有过补卡或多次发卡人员的全部历史门禁卡记录。",
+      "summary": "仅对存在换卡或历史发卡记录的人员开放查看入口，按时间倒序展示其当前卡与历次历史卡明细。",
+      "requirements": [
+        {
+          "title": "按需展示历史入口与完整换卡记录",
+          "priority": "P1",
+          "details": "仅当人员名下存在历史发卡或换卡记录时，在主列表操作列展示历史入口；打开后展示持卡人基础信息及名下全部卡记录列表，当前主卡明确标记为当前，其余历史卡按更新时间倒序排列。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "fields": [
+        {
+          "name": "cardNo",
+          "label": "卡号",
+          "type": "string",
+          "required": true,
+          "description": "该人员持有过的门禁卡卡号，当前正在展示的主卡附带当前标识。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "issueDate",
+          "label": "发卡日期",
+          "type": "date",
+          "required": true,
+          "description": "对应门禁卡的发卡日期。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "status",
+          "label": "卡片状态",
+          "type": "enum",
+          "required": true,
+          "description": "对应门禁卡的状态（在用、已挂失、已注销）。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "operator",
+          "label": "操作人",
+          "type": "string",
+          "required": false,
+          "description": "对应门禁卡最近一次变更的操作人。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "updatedAt",
+          "label": "更新时间",
+          "type": "datetime",
+          "required": false,
+          "description": "对应门禁卡最近一次变更的时间。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "rules": [
+        "仅有过换卡或多次发卡记录（历史记录数大于 0）的人员才显示历史操作入口。",
+        "历史记录列表中当前主卡固定排在首位，其余历史卡按更新时间倒序排列。",
+        "历史卡记录仅支持查看，不提供编辑或恢复操作。"
+      ],
+      "ruleImages": [],
+      "interactions": [
+        {
+          "trigger": "点击操作列的历史",
+          "action": "查看历史卡记录",
+          "description": "打开该人员的历史卡记录详情视图，展示持卡人信息及历次发卡明细。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "点击关闭",
+          "action": "关闭历史卡记录视图",
+          "description": "返回门禁卡台账主列表。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "source": "ai",
+      "status": "generated"
+    },
+    {
+      "id": "cm-import",
+      "title": "批量导入与结果反馈",
+      "purpose": "支持通过标准电子表格批量完成人卡绑定发卡，并提供可视化的导入结果统计、失败明细与结果文件下载复导闭环。",
+      "summary": "提供导入模板下载、文件上传解析、逐条人卡绑定校验、导入结果统计与失败原因展示，支持下载结果文件修正失败项后直接重新导入。",
+      "requirements": [
+        {
+          "title": "模板下载与文件上传校验",
+          "priority": "P1",
+          "details": "支持下载标准卡片登记导入模板（包含卡号、持卡人工号、持卡人姓名三列），支持拖拽或选择电子表格文件上传，限制格式为 xlsx 或 xls、单次 1 个文件且大小不超过 10M。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "title": "部分成功处理与导入结果可视化反馈",
+          "priority": "P0",
+          "details": "批量导入时逐行执行人员匹配、一人单卡校验与卡号唯一性校验；存在已有在用卡的人员或其他校验失败行时自动跳过，其余无卡合规人员正常导入并联动权限下发；导入结束后展示导入结果统计，包含导入成功数、导入失败数、成功率进度条、总条数及失败原因明细（行号、人员姓名、失败原因）。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "title": "下载导入结果并支持修正后直接复导",
+          "priority": "P0",
+          "details": "支持下载门禁卡导入结果文件，在原导入列基础上追加导入结果（成功/失败）与失败原因两列；用户修改失败行后直接重新上传该结果文件时，系统自动忽略此前已标记为成功的行，仅对失败行重新执行导入。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "fields": [
+        {
+          "name": "importFile",
+          "label": "导入文件",
+          "type": "file",
+          "required": true,
+          "description": "符合标准模板的电子表格文件（xlsx/xls，不超过 10M）。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "successCount",
+          "label": "导入成功",
+          "type": "number",
+          "required": false,
+          "description": "本次导入校验通过并完成绑定的记录条数。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "failCount",
+          "label": "导入失败",
+          "type": "number",
+          "required": false,
+          "description": "本次导入未通过校验被跳过的记录条数。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "rowNo",
+          "label": "Excel 行号",
+          "type": "number",
+          "required": false,
+          "description": "失败记录在源电子表格中的实际行号（数据从第 2 行起算）。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "holderName",
+          "label": "人员姓名",
+          "type": "string",
+          "required": false,
+          "description": "失败记录对应的持卡人姓名或工号标识。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "name": "reason",
+          "label": "失败原因",
+          "type": "string",
+          "required": false,
+          "description": "未导入的具体原因，如人员已有卡、人员未匹配到、缺少卡号、卡号已存在等。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "rules": [
+        "按持卡人工号优先匹配系统人员档案，未填写工号时按持卡人姓名匹配。",
+        "已有在用门禁卡的人员失败原因统一记录为「人员已有卡」，未匹配到人员档案记录为「人员未匹配到」。",
+        "导入成功的数据立即生效并按持卡人当前开通状态自动决定是否增量下发门禁权限。",
+        "重新上传门禁卡导入结果文件时，自动跳过导入结果为「成功」的历史行，避免重复导入报错；若文件中无待处理的失败或新增行则给出提示。"
+      ],
+      "ruleImages": [],
+      "interactions": [
+        {
+          "trigger": "点击导入",
+          "action": "打开批量导入视图",
+          "description": "提供模板下载与文件上传入口。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "点击卡片登记导入模板文件链接",
+          "action": "下载导入模板",
+          "description": "生成并下载包含示例数据的卡片登记导入模板文件。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "上传文件并点击导入",
+          "action": "执行批量校验并展示导入结果",
+          "description": "逐行校验并入库合规记录，完成后展示导入成功/失败统计、成功率进度条与失败原因明细。",
+          "source": "ai",
+          "status": "generated"
+        },
+        {
+          "trigger": "点击下载导入结果",
+          "action": "下载导入结果文件",
+          "description": "导出包含原业务字段、导入结果与失败原因的电子表格，供用户核对修正后重新导入。",
+          "source": "ai",
+          "status": "generated"
+        }
+      ],
+      "source": "ai",
+      "status": "generated"
+    }
+  ]
+}

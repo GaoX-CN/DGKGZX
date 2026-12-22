@@ -50,7 +50,7 @@ export default definePage({
 
 ### PRD 文件
 
-PRD 通过 `route.name`（即 **pageId**）匹配：文件内的 `pageId` 字段必须等于页面的 pageId，`pageName` 填页面中文名即可。文件放在 `src/pages/` 下任意位置，建议命名 `Xxx_prd.json`（与 `.vue` 同目录），后端保存接口 `/api/prd/save` 也按 `pageId` 找文件。
+PRD 通过 `route.name`（即 **pageId**）匹配：文件内的 `pageId` 与 `pageName` 均须等于页面注册 ID（如 `CardManage`、`AccessStrategy`），不使用仅用于显示的中文标题。文件放在 `src/pages/` 下任意位置，建议命名 `Xxx_prd.json`（与 `.vue` 同目录），后端保存接口 `/api/prd/save` 也按 `pageId` 找文件。
 结构参考 `src/pages/Welcome/WelcomePage_prd.json`：顶层有 `pageName / pageId / version / lastUpdated / intent / overview / modules[]`，每个 module 必须包含 `id、title、requirements[]、fields[]、rules[]、ruleImages[]、interactions[]`（缺任一数组会被判无效而不显示）。类型见 `src/types/requirement.ts`。
 更新 PRD 内容后请同步更新 `lastUpdated`（新于浏览器缓存才会生效）。
 
