@@ -656,6 +656,9 @@ export interface AccessCardRecord {
   status: CardStatus
   operator: string
   updatedAt: string
+  lossReason?: string
+  lossDate?: string
+  lossRemark?: string
 }
 
 const seedCards: AccessCardRecord[] = [
@@ -950,8 +953,18 @@ export function issueCardForPerson(params: {
   return { ok: true, dispatched: false, gateCount: 0, card }
 }
 
+export interface CardLossInfo {
+  reason: string
+  date: string
+  remark?: string
+}
+
 /** 挂失：从有效凭证移除；若持卡人已开通则立即仅撤销该卡号权限（不影响人脸等其他凭证） */
-export function reportCardLoss(cardId: string, operator = '园区通行管理员'): CardActionResult {
+export function reportCardLoss(
+  cardId: string,
+  operator = '园区通行管理员',
+  lossInfo?: CardLossInfo
+): CardActionResult {
   const card = accessCards.value.find(item => item.id === cardId)
   if (!card || card.status !== '在用') {
     return { ok: false, reason: '仅「在用」状态的门禁卡可执行挂失' }
@@ -960,6 +973,11 @@ export function reportCardLoss(cardId: string, operator = '园区通行管理员
   card.status = '已挂失'
   card.operator = operator
   card.updatedAt = at
+  if (lossInfo) {
+    card.lossReason = lossInfo.reason
+    card.lossDate = lossInfo.date
+    card.lossRemark = lossInfo.remark?.trim() || ''
+  }
 
   const state = personAccess.get(card.personKey)
   const passableGates = passableGateIdsOf(card.personKey)
@@ -996,6 +1014,9 @@ export function unlossCard(cardId: string, operator = '园区通行管理员'): 
   card.status = '在用'
   card.operator = operator
   card.updatedAt = at
+  card.lossReason = undefined
+  card.lossDate = undefined
+  card.lossRemark = undefined
 
   const state = personAccess.get(card.personKey)
   const passableGates = passableGateIdsOf(card.personKey)

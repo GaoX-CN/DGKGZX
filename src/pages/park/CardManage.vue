@@ -23,18 +23,6 @@
             @keyup.enter="handleSearch"
           />
         </div>
-        <div class="cm-search__field">
-          <span class="cm-search__label">卡片状态</span>
-          <el-select
-            v-model="query.status"
-            placeholder="请选择"
-            clearable
-            filterable
-            class="cm-search__control"
-          >
-            <el-option v-for="item in cardStatusOptions" :key="item" :label="item" :value="item" />
-          </el-select>
-        </div>
         <div class="cm-search__btns">
           <el-button type="primary" plain @click="handleSearch">查询</el-button>
           <el-button plain @click="handleReset">重置</el-button>
@@ -48,9 +36,15 @@
         <el-button size="small" plain :icon="Download" @click="handleExport">导出</el-button>
       </div>
 
-      <!-- 门禁卡列表（每人仅展示一条最新/当前记录，历史记录通过操作列「历史」查看） -->
+      <!-- 状态分类页签 -->
+      <el-tabs v-model="activeTab" class="cm-tabs" data-note-id="cm-tabs" @tab-change="handleTabChange">
+        <el-tab-pane label="在用 / 已挂失" name="active" />
+        <el-tab-pane label="已注销" name="canceled" />
+      </el-tabs>
+
+      <!-- 门禁卡列表 -->
       <div class="cm-table-wrap" data-note-id="cm-table">
-        <el-table :data="pagedData" row-key="personKey" style="width: 100%" class="cm-table" empty-text="暂无数据">
+        <el-table :data="pagedData" row-key="id" style="width: 100%" class="cm-table" empty-text="暂无数据">
           <el-table-column prop="cardNo" label="卡号" min-width="140" show-overflow-tooltip />
           <el-table-column label="持卡人" min-width="150" show-overflow-tooltip>
             <template #default="{ row }">
@@ -69,7 +63,7 @@
           </el-table-column>
           <el-table-column prop="operator" label="操作人" min-width="105" show-overflow-tooltip />
           <el-table-column prop="updatedAt" label="更新时间" min-width="150" />
-          <el-table-column label="操作" width="210" fixed="right">
+          <el-table-column v-if="activeTab === 'active'" label="操作" width="175" fixed="right">
             <template #default="{ row }">
               <template v-if="row.status === '在用'">
                 <el-button link type="warning" @click="handleReportLoss(row)">挂失</el-button>
@@ -80,14 +74,6 @@
                 <el-button link type="primary" @click="openReplaceDrawer(row)">补卡</el-button>
                 <el-button link type="danger" @click="handleCancel(row)">注销</el-button>
               </template>
-              <el-button
-                v-if="row.historyCount > 0"
-                link
-                type="primary"
-                @click="openHistoryDrawer(row)"
-              >
-                历史
-              </el-button>
             </template>
           </el-table-column>
         </el-table>
@@ -306,6 +292,68 @@
       </template>
     </el-dialog>
 
+    <!-- 挂失抽屉 -->
+    <el-drawer
+      v-model="lossVisible"
+      title="挂失"
+      direction="rtl"
+      size="560px"
+      :close-on-click-modal="false"
+      destroy-on-close
+      class="cm-drawer"
+      data-note-id="cm-loss-drawer"
+    >
+      <template v-if="lossTarget">
+        <el-form
+          ref="lossFormRef"
+          :model="lossForm"
+          :rules="lossRules"
+          label-width="100px"
+          label-position="right"
+          class="cm-form"
+        >
+          <div class="cm-section-title">挂失登记</div>
+          <el-form-item label="挂失原因" prop="reason">
+            <el-select
+              v-model="lossForm.reason"
+              placeholder="请选择"
+              clearable
+              style="width: 100%"
+            >
+              <el-option v-for="item in lossReasonOptions" :key="item" :label="item" :value="item" />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="挂失日期" prop="date">
+            <el-date-picker
+              v-model="lossForm.date"
+              type="datetime"
+              placeholder="选择日期时间"
+              format="YYYY-MM-DD HH:mm:ss"
+              value-format="YYYY-MM-DD HH:mm:ss"
+              style="width: 100%"
+            />
+          </el-form-item>
+          <el-form-item label="备注" prop="remark">
+            <el-input
+              v-model="lossForm.remark"
+              type="textarea"
+              :rows="3"
+              placeholder="请输入内容"
+              maxlength="200"
+              show-word-limit
+            />
+          </el-form-item>
+        </el-form>
+      </template>
+
+      <template #footer>
+        <div class="cm-drawer__footer">
+          <el-button @click="lossVisible = false">取消</el-button>
+          <el-button type="primary" @click="submitLoss">确定</el-button>
+        </div>
+      </template>
+    </el-drawer>
+
     <!-- 补卡抽屉 -->
     <el-drawer
       v-model="replaceVisible"
@@ -362,58 +410,6 @@
         <div class="cm-drawer__footer">
           <el-button @click="replaceVisible = false">取消</el-button>
           <el-button type="primary" @click="submitReplace">确定</el-button>
-        </div>
-      </template>
-    </el-drawer>
-
-    <!-- 历史卡记录抽屉 -->
-    <el-drawer
-      v-model="historyVisible"
-      title="历史卡记录"
-      direction="rtl"
-      size="680px"
-      destroy-on-close
-      class="cm-drawer"
-      data-note-id="cm-history-drawer"
-    >
-      <template v-if="historyPerson">
-        <div class="cm-history-head">
-          <span class="cm-history-head__name">{{ historyPerson.holderName }}</span>
-          <span class="cm-history-head__no">（{{ historyPerson.employeeNo }}）</span>
-          <span class="cm-history-head__dept">{{ historyPerson.deptPath }}</span>
-        </div>
-
-        <el-table :data="historyRecords" border stripe size="small" class="cm-history-table" empty-text="暂无历史卡记录">
-          <el-table-column label="卡号" min-width="155" show-overflow-tooltip>
-            <template #default="{ row }">
-              <span>{{ row.cardNo }}</span>
-              <el-tag
-                v-if="row.id === historyCurrentCardId"
-                size="small"
-                type="primary"
-                effect="plain"
-                class="cm-history-current-tag"
-              >
-                当前
-              </el-tag>
-            </template>
-          </el-table-column>
-          <el-table-column prop="issueDate" label="发卡日期" width="105" />
-          <el-table-column label="卡片状态" width="90" align="center">
-            <template #default="{ row }">
-              <el-tag :type="statusTagType(row.status)" effect="light" size="small">
-                {{ row.status }}
-              </el-tag>
-            </template>
-          </el-table-column>
-          <el-table-column prop="operator" label="操作人" width="100" show-overflow-tooltip />
-          <el-table-column prop="updatedAt" label="更新时间" width="145" />
-        </el-table>
-      </template>
-
-      <template #footer>
-        <div class="cm-drawer__footer">
-          <el-button @click="historyVisible = false">关闭</el-button>
         </div>
       </template>
     </el-drawer>
@@ -577,7 +573,6 @@ interface CardTableRow {
   status: CardStatus
   operator: string
   updatedAt: string
-  historyCount: number
 }
 
 interface DeptTreeNode {
@@ -601,9 +596,7 @@ interface PickerPersonItem {
   hasActiveCard: boolean
 }
 
-const cardStatusOptions: CardStatus[] = ['在用', '已挂失', '已注销']
-
-function toTableRow(card: AccessCardRecord, historyCount = 0): CardTableRow {
+function toTableRow(card: AccessCardRecord): CardTableRow {
   const person = personMap.get(card.personKey)
   const deptPath = person ? [person.org, person.dept, person.team].filter(Boolean).join(' / ') : '—'
   return {
@@ -617,51 +610,27 @@ function toTableRow(card: AccessCardRecord, historyCount = 0): CardTableRow {
     status: card.status,
     operator: card.operator || '—',
     updatedAt: card.updatedAt || '—',
-    historyCount,
   }
 }
 
-const CARD_STATUS_PRIORITY: Record<CardStatus, number> = {
-  在用: 0,
-  已挂失: 1,
-  已注销: 2,
-}
+const allRows = computed<CardTableRow[]>(() =>
+  [...accessCards.value]
+    .sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1))
+    .map(toTableRow)
+)
 
-/** 列表中按人员聚合，每人仅展示一条主记录（优先在用 → 已挂失 → 最新已注销） */
-const allRows = computed<CardTableRow[]>(() => {
-  const byPerson = new Map<string, AccessCardRecord[]>()
-  accessCards.value.forEach(card => {
-    const list = byPerson.get(card.personKey) || []
-    list.push(card)
-    byPerson.set(card.personKey, list)
-  })
+/* ---------------- 页签、查询与分页 ---------------- */
+type CardTab = 'active' | 'canceled'
+const activeTab = ref<CardTab>('active')
 
-  const picked: Array<{ card: AccessCardRecord; historyCount: number }> = []
-  byPerson.forEach(list => {
-    const sorted = [...list].sort((a, b) => {
-      const pDiff = CARD_STATUS_PRIORITY[a.status] - CARD_STATUS_PRIORITY[b.status]
-      if (pDiff !== 0) return pDiff
-      return a.updatedAt < b.updatedAt ? 1 : -1
-    })
-    if (sorted[0]) picked.push({ card: sorted[0], historyCount: list.length - 1 })
-  })
-
-  return picked
-    .sort((a, b) => (a.card.updatedAt < b.card.updatedAt ? 1 : -1))
-    .map(item => toTableRow(item.card, item.historyCount))
-})
-
-/* ---------------- 查询与分页 ---------------- */
 const query = reactive({
   cardNo: '',
   holderKeyword: '',
-  status: '' as CardStatus | '',
 })
 
 const appliedQuery = reactive({
   cardNo: '',
   holderKeyword: '',
-  status: '' as CardStatus | '',
 })
 
 const page = ref(1)
@@ -671,6 +640,11 @@ const filteredRecords = computed(() => {
   const cardNoKw = appliedQuery.cardNo.trim().toLowerCase()
   const holderKw = appliedQuery.holderKeyword.trim().toLowerCase()
   return allRows.value.filter(item => {
+    if (activeTab.value === 'active') {
+      if (item.status !== '在用' && item.status !== '已挂失') return false
+    } else if (item.status !== '已注销') {
+      return false
+    }
     if (cardNoKw && !item.cardNo.toLowerCase().includes(cardNoKw)) return false
     if (
       holderKw &&
@@ -679,7 +653,6 @@ const filteredRecords = computed(() => {
     ) {
       return false
     }
-    if (appliedQuery.status && item.status !== appliedQuery.status) return false
     return true
   })
 })
@@ -689,6 +662,10 @@ const pagedData = computed(() => {
   return filteredRecords.value.slice(start, start + pageSize.value)
 })
 
+function handleTabChange() {
+  page.value = 1
+}
+
 function handleSearch() {
   Object.assign(appliedQuery, query)
   page.value = 1
@@ -697,7 +674,6 @@ function handleSearch() {
 function handleReset() {
   query.cardNo = ''
   query.holderKeyword = ''
-  query.status = ''
   handleSearch()
 }
 
@@ -739,6 +715,15 @@ const selectedIssuePerson = computed(() => {
   }
 })
 
+const validateCardNoRequired = (_rule: unknown, value: string, callback: (err?: Error) => void) => {
+  const trimmed = (value || '').trim()
+  if (!trimmed) {
+    callback(new Error('请输入或读取卡号'))
+    return
+  }
+  callback()
+}
+
 const validateActiveCardNoUnique = (_rule: unknown, value: string, callback: (err?: Error) => void) => {
   const trimmed = (value || '').trim()
   if (!trimmed) {
@@ -755,7 +740,7 @@ const validateActiveCardNoUnique = (_rule: unknown, value: string, callback: (er
 
 const issueRules: FormRules = {
   personKey: [{ required: true, message: '请选择持卡人', trigger: 'change' }],
-  cardNo: [{ required: true, validator: validateActiveCardNoUnique, trigger: 'blur' }],
+  cardNo: [{ required: true, validator: validateCardNoRequired, trigger: 'blur' }],
 }
 
 function openIssueDrawer() {
@@ -777,9 +762,16 @@ async function submitIssue() {
     return
   }
 
+  const trimmedCardNo = issueForm.cardNo.trim()
+  const dupCard = allRows.value.find(item => item.cardNo === trimmedCardNo && item.status !== '已注销')
+  if (dupCard) {
+    ElMessage.warning(`当前卡号目前为${dupCard.status}状态，无法重复发卡`)
+    return
+  }
+
   const res = issueCardForPerson({
     personKey: issueForm.personKey,
-    cardNo: issueForm.cardNo,
+    cardNo: trimmedCardNo,
     cardType: '员工卡',
   })
   if (!res.ok) {
@@ -953,10 +945,53 @@ async function submitReplace() {
 }
 
 /* ---------------- 行操作（挂失 / 解挂 / 注销） ---------------- */
-async function handleReportLoss(row: CardTableRow) {
+const lossReasonOptions = ['卡片遗失', '卡片损坏', '卡片被盗', '其他']
+const lossVisible = ref(false)
+const lossFormRef = ref<FormInstance>()
+const lossTargetId = ref('')
+
+const lossTarget = computed<CardTableRow | null>(() => {
+  if (!lossTargetId.value) return null
+  return allRows.value.find(item => item.id === lossTargetId.value) || null
+})
+
+const lossForm = reactive({
+  reason: '',
+  date: '',
+  remark: '',
+})
+
+const lossRules: FormRules = {
+  reason: [{ required: true, message: '请选择挂失原因', trigger: 'change' }],
+  date: [{ required: true, message: '请选择挂失日期', trigger: 'change' }],
+}
+
+function nowDateTimeText(): string {
+  const d = new Date()
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`
+}
+
+function handleReportLoss(row: CardTableRow) {
+  lossTargetId.value = row.id
+  lossForm.reason = ''
+  lossForm.date = nowDateTimeText()
+  lossForm.remark = ''
+  lossVisible.value = true
+}
+
+async function submitLoss() {
+  if (!lossFormRef.value || !lossTarget.value) return
+  try {
+    await lossFormRef.value.validate()
+  } catch {
+    return
+  }
+
+  const target = lossTarget.value
   try {
     await ElMessageBox.confirm(
-      `确认挂失门禁卡「${row.cardNo}」（${row.holderName}），挂失后将无法通过该卡通行。`,
+      `确认挂失门禁卡「${target.cardNo}」（${target.holderName}），挂失后将无法通过该卡通行。`,
       '挂失确认',
       {
         type: 'warning',
@@ -968,11 +1003,16 @@ async function handleReportLoss(row: CardTableRow) {
     return
   }
 
-  const res = reportCardLoss(row.id)
+  const res = reportCardLoss(target.id, '园区通行管理员', {
+    reason: lossForm.reason,
+    date: lossForm.date,
+    remark: lossForm.remark,
+  })
   if (!res.ok) {
     ElMessage.warning(res.reason || '挂失失败')
     return
   }
+  lossVisible.value = false
   ElMessage.success('挂失成功')
 }
 
@@ -1025,33 +1065,6 @@ async function handleCancel(row: CardTableRow) {
     return
   }
   ElMessage.success('注销成功')
-}
-
-/* ---------------- 历史卡记录 ---------------- */
-const historyVisible = ref(false)
-const historyPersonKey = ref('')
-
-const historyPerson = computed(() => {
-  if (!historyPersonKey.value) return null
-  return allRows.value.find(item => item.personKey === historyPersonKey.value) || null
-})
-
-const historyCurrentCardId = computed(() => historyPerson.value?.id || '')
-
-const historyRecords = computed<AccessCardRecord[]>(() => {
-  if (!historyPersonKey.value) return []
-  return accessCards.value
-    .filter(card => card.personKey === historyPersonKey.value)
-    .sort((a, b) => {
-      if (a.id === historyCurrentCardId.value) return -1
-      if (b.id === historyCurrentCardId.value) return 1
-      return a.updatedAt < b.updatedAt ? 1 : -1
-    })
-})
-
-function openHistoryDrawer(row: CardTableRow) {
-  historyPersonKey.value = row.personKey
-  historyVisible.value = true
 }
 
 /* ---------------- 导入 / 导出 ---------------- */
@@ -1372,7 +1385,33 @@ function handleExport() {
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
-  margin-bottom: 14px;
+  margin-bottom: 8px;
+}
+
+/* 状态分类页签 */
+.cm-tabs {
+  margin-bottom: 12px;
+
+  :deep(.el-tabs__header) {
+    margin-bottom: 0;
+  }
+
+  :deep(.el-tabs__nav-wrap::after) {
+    height: 1px;
+    background-color: #ebeef5;
+  }
+
+  :deep(.el-tabs__item) {
+    height: 40px;
+    line-height: 40px;
+    font-size: 14px;
+    color: #4e5969;
+
+    &.is-active {
+      color: #1975ff;
+      font-weight: 500;
+    }
+  }
 }
 
 /* 表格 */
@@ -1544,35 +1583,6 @@ function handleExport() {
   display: flex;
   justify-content: flex-end;
   gap: 10px;
-}
-
-.cm-history-head {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin-bottom: 14px;
-
-  &__name {
-    font-size: 15px;
-    font-weight: 600;
-    color: #1d2129;
-  }
-
-  &__no {
-    font-size: 13px;
-    color: #86909c;
-  }
-
-  &__dept {
-    margin-left: 8px;
-    font-size: 13px;
-    color: #4e5969;
-  }
-}
-
-.cm-history-current-tag {
-  margin-left: 6px;
 }
 
 /* 选择持卡人弹窗（参照人员分组添加成员） */
