@@ -213,6 +213,7 @@ import {
   getAnnotationTagMeta,
   type AnnotationAnchor,
   type AnnotationContainer,
+  type AnnotationSemanticAnchor,
   type AnnotationTag,
   type PageAnnotation,
 } from '@/types/annotation'
@@ -463,6 +464,211 @@ function findVisibleContainer(c: AnnotationContainer): Element | null {
   return null
 }
 
+function normalizeLabel(raw?: string | null): string {
+  return (raw || '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^\*+\s*/, '')
+    .replace(/[:：]\s*$/, '')
+    .trim()
+}
+
+function extractSemanticAnchor(target: Element, root: Element): AnnotationSemanticAnchor | undefined {
+  const buttonEl = target.closest('button.el-button, a.el-link')
+  if (buttonEl && root.contains(buttonEl)) {
+    const label = normalizeLabel(buttonEl.textContent)
+    if (label) return { kind: 'button', label }
+  }
+
+  const formItem = target.closest('.el-form-item')
+  if (formItem && root.contains(formItem)) {
+    const label = normalizeLabel(formItem.querySelector('.el-form-item__label')?.textContent)
+    if (label) {
+      const subSelector = target === formItem ? undefined : buildSelector(target, formItem)
+      return { kind: 'form-item', label, ...(subSelector ? { subSelector } : {}) }
+    }
+  }
+
+  const descCell = target.closest('.el-descriptions__cell')
+  if (descCell && root.contains(descCell)) {
+    if (descCell.classList.contains('el-descriptions__label')) {
+      const label = normalizeLabel(descCell.textContent)
+      if (label) return { kind: 'descriptions-item', label, subSelector: 'label' }
+    } else if (descCell.classList.contains('el-descriptions__content')) {
+      const prev = descCell.previousElementSibling
+      if (prev?.classList.contains('el-descriptions__label')) {
+        const label = normalizeLabel(prev.textContent)
+        if (label) return { kind: 'descriptions-item', label, subSelector: 'content' }
+      }
+    } else {
+      const innerLabel = descCell.querySelector('.el-descriptions__label')
+      const label = normalizeLabel(innerLabel?.textContent)
+      if (label) return { kind: 'descriptions-item', label }
+    }
+  }
+
+  const tabEl = target.closest('.el-tabs__item')
+  if (tabEl && root.contains(tabEl)) {
+    const label = normalizeLabel(tabEl.textContent)
+    if (label) return { kind: 'tab', label }
+  }
+
+  const thEl = target.closest('th.el-table__cell')
+  if (thEl && root.contains(thEl)) {
+    const label = normalizeLabel(thEl.textContent)
+    if (label) return { kind: 'table-header', label }
+  }
+
+  return undefined
+}
+
+function findSemanticCandidates(
+  root: Element,
+  semantic: AnnotationSemanticAnchor,
+  excludeLayer: boolean,
+): Element[] {
+  const filter = (el: Element) => !(excludeLayer && layerRef.value?.contains(el))
+  const label = normalizeLabel(semantic.label)
+  if (!label) return []
+
+  if (semantic.kind === 'form-item') {
+    return Array.from(root.querySelectorAll('.el-form-item')).filter((item) => {
+      if (!filter(item)) return false
+      return normalizeLabel(item.querySelector('.el-form-item__label')?.textContent) === label
+    })
+  }
+
+  if (semantic.kind === 'descriptions-item') {
+    const cells = Array.from(root.querySelectorAll('.el-descriptions__cell')).filter(filter)
+    if (semantic.subSelector === 'label') {
+      return cells.filter(
+        (c) => c.classList.contains('el-descriptions__label') && normalizeLabel(c.textContent) === label,
+      )
+    }
+    if (semantic.subSelector === 'content') {
+      return cells.filter((c) => {
+        if (!c.classList.contains('el-descriptions__content')) return false
+        const prev = c.previousElementSibling
+        return Boolean(prev?.classList.contains('el-descriptions__label') && normalizeLabel(prev.textContent) === label)
+      })
+    }
+    return cells.filter(
+      (c) => normalizeLabel(c.querySelector('.el-descriptions__label')?.textContent) === label,
+    )
+  }
+
+  if (semantic.kind === 'button') {
+    return Array.from(root.querySelectorAll('button.el-button, a.el-link')).filter(
+      (el) => filter(el) && normalizeLabel(el.textContent) === label,
+    )
+  }
+
+  if (semantic.kind === 'tab') {
+    return Array.from(root.querySelectorAll('.el-tabs__item')).filter(
+      (el) => filter(el) && normalizeLabel(el.textContent) === label,
+    )
+  }
+
+  if (semantic.kind === 'table-header') {
+    return Array.from(root.querySelectorAll('th.el-table__cell')).filter(
+      (el) => filter(el) && normalizeLabel(el.textContent) === label,
+    )
+  }
+
+  return []
+}
+
+function pickClosestCandidate(root: Element, candidates: Element[], anchor: AnnotationAnchor): Element {
+  const rr = root.getBoundingClientRect()
+  const scrollLeft = root === main ? root.scrollLeft : 0
+  const scrollTop = root === main ? root.scrollTop : 0
+  let best = candidates[0]
+  let bestDist = Number.POSITIVE_INFINITY
+  for (const el of candidates) {
+    const r = el.getBoundingClientRect()
+    const dx = r.left - rr.left + scrollLeft - anchor.x
+    const dy = r.top - rr.top + scrollTop - anchor.y
+    const dist = dx * dx + dy * dy
+    if (dist < bestDist) {
+      bestDist = dist
+      best = el
+    }
+  }
+  return best
+}
+
+function resolveAnchorElement(root: Element, anchor: AnnotationAnchor, excludeLayer = false): Element | null {
+  // 1. 显式稳定选择器（:scope / 直接 data-note-id / 直接稳定 #id）
+  if (!anchor.selector.includes(':nth-child(')) {
+    return queryInRoot(root, anchor.selector, excludeLayer)
+  }
+
+  // 2. 语义化定位（表单项、描述项、按钮、标签页、表头），避免 v-if 兄弟增删引起漂移
+  if (anchor.semantic) {
+    const candidates = findSemanticCandidates(root, anchor.semantic, excludeLayer)
+    if (candidates.length === 0) {
+      // 目标语义元素当前不存在/已隐藏时，禁止退回脆弱的 nth-child，防止挂到其他字段
+      return null
+    }
+    let chosen: Element
+    if (candidates.length === 1) {
+      chosen = candidates[0]
+    } else {
+      const selectorHit = queryInRoot(root, anchor.selector, excludeLayer)
+      chosen =
+        (selectorHit && candidates.find((c) => c === selectorHit || c.contains(selectorHit))) ||
+        pickClosestCandidate(root, candidates, anchor)
+    }
+
+    if (anchor.semantic.kind === 'form-item' && anchor.semantic.subSelector) {
+      return queryInRoot(chosen, anchor.semantic.subSelector) ?? chosen
+    }
+    if (anchor.semantic.kind === 'descriptions-item' && anchor.semantic.subSelector === 'content') {
+      if (
+        chosen.classList.contains('el-descriptions__label') &&
+        chosen.nextElementSibling?.classList.contains('el-descriptions__content')
+      ) {
+        return chosen.nextElementSibling
+      }
+    }
+    return chosen
+  }
+
+  // 3. 兼容旧数据（无 semantic 字段）：执行文本防漂移校验
+  const el = queryInRoot(root, anchor.selector, excludeLayer)
+  const expectedText = normalizeLabel(anchor.text)
+  if (!el || !expectedText) return el
+
+  const actualElText = normalizeLabel(extractText(el))
+  const formItem = el.closest('.el-form-item')
+  if (formItem && root.contains(formItem)) {
+    const actualLabel = normalizeLabel(formItem.querySelector('.el-form-item__label')?.textContent)
+    // 旧注释可能绑定在表单项内部控件上（text 存的是控件值/占位符而非 label），仅当二者都不匹配时才判定为漂移
+    if (actualLabel && actualLabel !== expectedText && actualElText !== expectedText) {
+      const matched = findSemanticCandidates(root, { kind: 'form-item', label: expectedText }, excludeLayer)
+      if (matched.length > 0) {
+        const chosen = matched.length === 1 ? matched[0] : pickClosestCandidate(root, matched, anchor)
+        return chosen.querySelector('.el-form-item__content') ?? chosen
+      }
+      return null
+    }
+  }
+
+  const buttonEl = el.closest('button.el-button, a.el-link')
+  if (buttonEl && root.contains(buttonEl)) {
+    const actualBtn = normalizeLabel(buttonEl.textContent)
+    if (actualBtn && actualBtn !== expectedText) {
+      const matched = findSemanticCandidates(root, { kind: 'button', label: expectedText }, excludeLayer)
+      if (matched.length > 0) {
+        return matched.length === 1 ? matched[0] : pickClosestCandidate(root, matched, anchor)
+      }
+      return null
+    }
+  }
+
+  return el
+}
+
 function queryInRoot(root: Element, selector: string, excludeLayer = false): Element | null {
   if (selector === ':scope') return root
   try {
@@ -480,12 +686,12 @@ function resolveNoteTarget(note: PageAnnotation): { el: Element; zIndex: number;
   if (a.container) {
     const containerEl = findVisibleContainer(a.container)
     if (!containerEl) return null
-    const el = queryInRoot(containerEl, a.selector)
+    const el = resolveAnchorElement(containerEl, a)
     if (!el) return null
     return { el, zIndex: getOverlayZIndex(containerEl), isOverlay: true }
   }
   if (!main) return null
-  const el = queryInRoot(main, a.selector, true)
+  const el = resolveAnchorElement(main, a, true)
   if (!el) return null
   return { el, zIndex: 45, isOverlay: false }
 }
@@ -548,7 +754,7 @@ function compute() {
         }
       }
       const zIndex = getOverlayZIndex(containerEl)
-      const el = queryInRoot(containerEl, a.selector)
+      const el = resolveAnchorElement(containerEl, a)
       if (!el) {
         const cr = containerEl.getBoundingClientRect()
         return {
@@ -580,7 +786,7 @@ function compute() {
       }
     }
 
-    const el = queryInRoot(root, a.selector, true)
+    const el = resolveAnchorElement(root, a, true)
     if (!el) {
       return {
         note,
@@ -652,8 +858,10 @@ function onContextMenu(e: MouseEvent) {
     const title = getContainerTitle(containerEl)
     const noteId = containerEl.getAttribute('data-note-id') || undefined
     const r = target.getBoundingClientRect()
+    const semantic = extractSemanticAnchor(target, containerEl)
     pending.value = {
       selector: target === containerEl ? ':scope' : buildSelector(target, containerEl),
+      ...(semantic ? { semantic } : {}),
       text: extractText(target),
       fx: r.width ? clamp((e.clientX - r.left) / r.width) : 0,
       fy: r.height ? clamp((e.clientY - r.top) / r.height) : 0,
@@ -670,8 +878,10 @@ function onContextMenu(e: MouseEvent) {
     const el = target === main ? (main.firstElementChild ?? main) : target
     const r = el.getBoundingClientRect()
     const mr = main.getBoundingClientRect()
+    const semantic = extractSemanticAnchor(el, main)
     pending.value = {
       selector: el === main ? ':scope' : buildSelector(el, main),
+      ...(semantic ? { semantic } : {}),
       text: extractText(el),
       fx: r.width ? clamp((e.clientX - r.left) / r.width) : 0,
       fy: r.height ? clamp((e.clientY - r.top) / r.height) : 0,

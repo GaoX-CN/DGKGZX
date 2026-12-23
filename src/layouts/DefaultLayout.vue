@@ -21,6 +21,7 @@
         </div>
         <div class="workspace-layout__header-right">
           <slot name="toolbar" />
+          <ScenarioPanel />
           <el-tooltip
             :content="prdModuleCount ? `PRD 需求说明（${prdModuleCount} 个模块）` : '当前页面暂无 PRD'"
             placement="bottom"
@@ -111,6 +112,7 @@ import ResizablePanel from '@/components/common/ResizablePanel.vue'
 import RequirementPanel from '@/components/requirement/RequirementPanel.vue'
 import { clearCache, loadPrd } from '@/components/requirement/PrdJsonLoader'
 import AnnotationLayer from '@/components/common/AnnotationLayer.vue'
+import ScenarioPanel from '@/components/common/ScenarioPanel.vue'
 import { useAnnotationStore } from '@/stores/annotationStore'
 
 const route = useRoute()

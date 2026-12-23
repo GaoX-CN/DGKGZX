@@ -31,8 +31,8 @@
 
       <!-- 工具栏 -->
       <div class="cm-actions" data-note-id="cm-actions">
-        <el-button type="primary" size="small" plain @click="openIssueDrawer">发卡登记</el-button>
-        <el-button size="small" plain :icon="Upload" @click="openImportDialog">导入</el-button>
+        <el-button type="primary" size="small" plain data-note-id="cm-issue-btn" @click="openIssueDrawer">发卡登记</el-button>
+        <el-button size="small" plain :icon="Upload" data-note-id="cm-import-btn" @click="openImportDialog">导入</el-button>
         <el-button size="small" plain :icon="Download" @click="handleExport">导出</el-button>
       </div>
 
@@ -111,7 +111,10 @@
         label-position="right"
         class="cm-form"
       >
-        <div class="cm-section-title">基础信息</div>
+        <div class="cm-section-head">
+          <div class="cm-section-title cm-section-title--inline">基础信息</div>
+          <QuickFillButton size="small" :presets="issueQuickFillPresets" />
+        </div>
         <el-form-item label="持卡人" prop="personKey">
           <div class="cm-picker-trigger" @click="openPersonPicker">
             <span v-if="selectedIssuePerson" class="cm-picker-trigger__value">
@@ -395,7 +398,10 @@
           label-position="right"
           class="cm-form"
         >
-          <div class="cm-section-title cm-section-title--spaced">新卡信息</div>
+          <div class="cm-section-head cm-section-head--spaced">
+            <div class="cm-section-title cm-section-title--inline">新卡信息</div>
+            <QuickFillButton size="small" :presets="replaceQuickFillPresets" />
+          </div>
           <el-form-item label="新卡号" prop="newCardNo">
             <el-input v-model="replaceForm.newCardNo" placeholder="设备连接电脑，刷卡自动读入" clearable>
               <template #append>
@@ -548,6 +554,9 @@ import {
   Upload,
   WarningFilled,
 } from '@element-plus/icons-vue'
+import QuickFillButton from '@/components/common/QuickFillButton.vue'
+import { usePageScenarios } from '@/composables/usePageScenarios'
+import type { QuickFillPreset } from '@/types/scenario'
 import { deptGroupsByOrg, personMap, persons } from '@/data/accessControlData'
 import {
   accessCards,
@@ -911,7 +920,7 @@ const replaceForm = reactive({
 })
 
 const replaceRules: FormRules = {
-  newCardNo: [{ required: true, validator: validateActiveCardNoUnique, trigger: 'blur' }],
+  newCardNo: [{ required: true, validator: validateCardNoRequired, trigger: 'blur' }],
 }
 
 function openReplaceDrawer(row: CardTableRow) {
@@ -933,7 +942,14 @@ async function submitReplace() {
     return
   }
 
-  const res = replaceLostCard(replaceTarget.value.id, replaceForm.newCardNo)
+  const trimmedCardNo = replaceForm.newCardNo.trim()
+  const dupCard = allRows.value.find(item => item.cardNo === trimmedCardNo && item.status !== '已注销')
+  if (dupCard) {
+    ElMessage.warning(`当前卡号目前为${dupCard.status}状态，无法重复发卡`)
+    return
+  }
+
+  const res = replaceLostCard(replaceTarget.value.id, trimmedCardNo)
   if (!res.ok) {
     ElMessage.warning(res.reason || '补卡失败')
     return
@@ -1308,6 +1324,214 @@ function handleExport() {
   XLSX.writeFile(workbook, '门禁卡管理列表.xlsx')
   ElMessage.success('导出成功')
 }
+
+/* ---------------- 表单一键填充与异常分支场景模拟 ---------------- */
+function findPersonWithoutActiveCard() {
+  return persons.find(p => !activeCardOf(p.key))
+}
+
+function findPersonWithActiveCard() {
+  return persons.find(p => Boolean(activeCardOf(p.key)))
+}
+
+function findCardNoByStatus(status: '在用' | '已挂失'): string {
+  return accessCards.value.find(c => c.status === status)?.cardNo || ''
+}
+
+function fillIssuePreset(mode: 'valid' | 'active-dup' | 'lost-dup' | 'person-dup') {
+  if (mode === 'person-dup') {
+    const holder = findPersonWithActiveCard()
+    if (!holder) {
+      ElMessage.info('当前台账暂无已有在用卡人员')
+      return false
+    }
+    issueForm.personKey = holder.key
+    issueForm.cardNo = generateNextCardNo()
+  } else {
+    const person = findPersonWithoutActiveCard()
+    if (!person) {
+      ElMessage.info('当前暂无可发卡的无卡人员')
+      return false
+    }
+    issueForm.personKey = person.key
+    if (mode === 'valid') {
+      issueForm.cardNo = generateNextCardNo()
+    } else {
+      const targetStatus = mode === 'active-dup' ? '在用' : '已挂失'
+      const cardNo = findCardNoByStatus(targetStatus)
+      if (!cardNo) {
+        ElMessage.info(`当前台账暂无「${targetStatus}」状态的门禁卡`)
+        return false
+      }
+      issueForm.cardNo = cardNo
+    }
+  }
+  issueFormRef.value?.clearValidate()
+  return true
+}
+
+const issueQuickFillPresets: QuickFillPreset[] = [
+  {
+    label: '有效发卡数据',
+    kind: 'valid',
+    desc: '填充无卡人员与新卡号',
+    run: () => {
+      fillIssuePreset('valid')
+    },
+  },
+  {
+    label: '卡号为在用状态',
+    kind: 'invalid',
+    desc: '触发「当前卡号目前为在用状态，无法重复发卡」',
+    run: () => {
+      fillIssuePreset('active-dup')
+    },
+  },
+  {
+    label: '卡号为已挂失状态',
+    kind: 'invalid',
+    desc: '触发「当前卡号目前为已挂失状态，无法重复发卡」',
+    run: () => {
+      fillIssuePreset('lost-dup')
+    },
+  },
+]
+
+const replaceQuickFillPresets: QuickFillPreset[] = [
+  {
+    label: '可用新卡号',
+    kind: 'valid',
+    desc: '自动生成未占用卡号',
+    run: () => {
+      replaceForm.newCardNo = generateNextCardNo()
+      replaceFormRef.value?.clearValidate('newCardNo')
+    },
+  },
+  {
+    label: '卡号为在用状态',
+    kind: 'invalid',
+    desc: '触发「当前卡号目前为在用状态，无法重复发卡」',
+    run: () => {
+      const cardNo = findCardNoByStatus('在用')
+      if (!cardNo) {
+        ElMessage.info('当前台账暂无「在用」状态的门禁卡')
+        return
+      }
+      replaceForm.newCardNo = cardNo
+      replaceFormRef.value?.clearValidate('newCardNo')
+    },
+  },
+  {
+    label: '卡号为已挂失状态',
+    kind: 'invalid',
+    desc: '触发「当前卡号目前为已挂失状态，无法重复发卡」',
+    run: () => {
+      const cardNo = findCardNoByStatus('已挂失')
+      if (!cardNo) {
+        ElMessage.info('当前台账暂无「已挂失」状态的门禁卡')
+        return
+      }
+      replaceForm.newCardNo = cardNo
+      replaceFormRef.value?.clearValidate('newCardNo')
+    },
+  },
+]
+
+async function runIssueExceptionScenario(mode: 'active-dup' | 'lost-dup' | 'person-dup') {
+  openIssueDrawer()
+  await nextTick()
+  if (!fillIssuePreset(mode)) return
+  await submitIssue()
+}
+
+async function runReplaceExceptionScenario(targetStatus: '在用' | '已挂失') {
+  activeTab.value = 'active'
+  page.value = 1
+  const lostRow = allRows.value.find(item => item.status === '已挂失')
+  if (!lostRow) {
+    ElMessage.info('当前台账暂无「已挂失」记录可供补卡演示')
+    return
+  }
+  const conflictCardNo = findCardNoByStatus(targetStatus)
+  if (!conflictCardNo) {
+    ElMessage.info(`当前台账暂无「${targetStatus}」状态的门禁卡`)
+    return
+  }
+  replaceTargetId.value = lostRow.id
+  replaceForm.newCardNo = conflictCardNo
+  replaceVisible.value = true
+  await nextTick()
+  await submitReplace()
+}
+
+function runImportResultDemo() {
+  importResult.totalCount = 4
+  importResult.successCount = 2
+  importResult.failedList = [
+    { rowNo: 2, holderName: '张海涛', reason: '人员已有卡' },
+    { rowNo: 5, holderName: '王五', reason: '人员未匹配到' },
+  ]
+  importResult.exportRows = [
+    { 卡号: 'MC2026000091', 持卡人工号: 'YQ0001', 持卡人姓名: '张海涛', 导入结果: '失败', 失败原因: '人员已有卡' },
+    { 卡号: 'MC2026000092', 持卡人工号: 'SF0006', 持卡人姓名: '赵敏华', 导入结果: '成功', 失败原因: '' },
+    { 卡号: 'MC2026000093', 持卡人工号: 'CN0007', 持卡人姓名: '孙立新', 导入结果: '成功', 失败原因: '' },
+    { 卡号: 'MC2026000094', 持卡人工号: '', 持卡人姓名: '王五', 导入结果: '失败', 失败原因: '人员未匹配到' },
+  ]
+  importResultVisible.value = true
+}
+
+usePageScenarios({
+  actions: [
+    {
+      id: 'issue-card-active-dup',
+      trigger: '发卡登记 → 确定',
+      label: '卡号为在用状态，无法重复发卡',
+      tone: 'danger',
+      target: 'cm-issue-btn',
+      run: () => runIssueExceptionScenario('active-dup'),
+    },
+    {
+      id: 'issue-card-lost-dup',
+      trigger: '发卡登记 → 确定',
+      label: '卡号为已挂失状态，无法重复发卡',
+      tone: 'warning',
+      target: 'cm-issue-btn',
+      run: () => runIssueExceptionScenario('lost-dup'),
+    },
+    {
+      id: 'issue-person-dup',
+      trigger: '发卡登记 → 确定',
+      label: '持卡人已有在用卡，拦截重复发卡',
+      tone: 'warning',
+      target: 'cm-issue-btn',
+      run: () => runIssueExceptionScenario('person-dup'),
+    },
+    {
+      id: 'replace-card-active-dup',
+      trigger: '补卡 → 确定',
+      label: '新卡号为在用状态，无法重复发卡',
+      tone: 'danger',
+      target: 'cm-table',
+      run: () => runReplaceExceptionScenario('在用'),
+    },
+    {
+      id: 'replace-card-lost-dup',
+      trigger: '补卡 → 确定',
+      label: '新卡号为已挂失状态，无法重复发卡',
+      tone: 'warning',
+      target: 'cm-table',
+      run: () => runReplaceExceptionScenario('已挂失'),
+    },
+    {
+      id: 'import-partial-failed',
+      trigger: '导入 → 导入',
+      label: '部分失败反馈（人员已有卡 / 未匹配到）',
+      tone: 'info',
+      target: 'cm-import-btn',
+      run: runImportResultDemo,
+    },
+  ],
+})
 </script>
 
 <style scoped lang="scss">
@@ -1474,6 +1698,18 @@ function handleExport() {
 }
 
 /* 抽屉表单 */
+.cm-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+
+  &--spaced {
+    margin-top: 22px;
+  }
+}
+
 .cm-section-title {
   display: flex;
   align-items: center;
@@ -1490,6 +1726,10 @@ function handleExport() {
     margin-right: 8px;
     border-radius: 2px;
     background: #1975ff;
+  }
+
+  &--inline {
+    margin-bottom: 0;
   }
 
   &--spaced {

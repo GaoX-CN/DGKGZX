@@ -68,10 +68,19 @@ export interface AnnotationContainer {
   noteId?: string
 }
 
+/** 语义化定位信息：避免 v-if 条件显隐导致 nth-child 索引偏移漂移 */
+export interface AnnotationSemanticAnchor {
+  kind: 'form-item' | 'descriptions-item' | 'button' | 'tab' | 'table-header'
+  label: string
+  subSelector?: string
+}
+
 /** 注释绑定的元素信息 */
 export interface AnnotationAnchor {
   /** 相对页面内容区或容器根节点的 CSS 选择器（优先 id / data-note-id，否则 nth-child 路径） */
   selector: string
+  /** 语义定位兜底（表单项 label、描述项、按钮、标签页、表头），优先于 nth-child */
+  semantic?: AnnotationSemanticAnchor
   /** 被绑定元素的文本摘要，用于侧边栏展示 */
   text: string
   /** 点击位置在元素内的相对比例 0~1 */
